@@ -40,6 +40,8 @@ fun HighlightsScreen(
     toSearchScreen: () -> Unit,
     modifier: Modifier = Modifier,
     highlightsViewModel: HighlightsViewModel = hiltViewModel(),
+    bookmarkedIds: Set<String> = emptySet(),
+    onToggleBookmark: ((HighlightData) -> Unit)? = null,
     toSubScreen: (HighlightsSubScreenType) -> Unit
 ) {
     val uiState = highlightsViewModel.collectUiStateValue()
@@ -71,7 +73,9 @@ fun HighlightsScreen(
                         lastWeekHighlightsList = uiState.lastWeekSearchSection.results,
                         recentHighlightsList = uiState.recentSearchSection.results,
                         toSearchScreen = toSearchScreen,
-                        toSubScreen = toSubScreen
+                        toSubScreen = toSubScreen,
+                        bookmarkedIds = bookmarkedIds,
+                        onToggleBookmark = onToggleBookmark,
                     )
                 }
             }
@@ -92,7 +96,9 @@ private fun HighlightsScreenContent(
     lastWeekHighlightsList: List<HighlightData>,
     recentHighlightsList: List<HighlightData>,
     toSearchScreen: () -> Unit,
-    toSubScreen: (HighlightsSubScreenType) -> Unit
+    toSubScreen: (HighlightsSubScreenType) -> Unit,
+    bookmarkedIds: Set<String> = emptySet(),
+    onToggleBookmark: ((HighlightData) -> Unit)? = null,
 ) {
     Column(
         modifier = Modifier
@@ -119,14 +125,18 @@ private fun HighlightsScreenContent(
             HighlightsCardRow(
                 highlightsList = lastWeekHighlightsList,
                 rowHeader = "Last Week",
-                toSubScreen = { toSubScreen(HighlightsSubScreenType.LAST_WEEK) }
+                toSubScreen = { toSubScreen(HighlightsSubScreenType.LAST_WEEK) },
+                bookmarkedIds = bookmarkedIds,
+                onToggleBookmark = onToggleBookmark,
             )
         }
         if (recentHighlightsList.isNotEmpty()) {
             HighlightsCardRow(
                 highlightsList = recentHighlightsList,
                 rowHeader = "Recent",
-                toSubScreen = { toSubScreen(HighlightsSubScreenType.RECENT) }
+                toSubScreen = { toSubScreen(HighlightsSubScreenType.RECENT) },
+                bookmarkedIds = bookmarkedIds,
+                onToggleBookmark = onToggleBookmark,
             )
         }
     }

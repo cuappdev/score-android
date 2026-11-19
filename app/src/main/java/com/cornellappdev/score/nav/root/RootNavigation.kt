@@ -38,6 +38,7 @@ import kotlinx.serialization.Serializable
 
 @Composable
 fun RootNavigation(
+    onSignIn: () -> Unit,
     modifier: Modifier = Modifier,
     welcomeName: String? = null,
     isLoggedIn: Boolean = false,
@@ -110,6 +111,7 @@ fun RootNavigation(
             CompositionLocalProvider(LocalInfiniteLoading provides animatedValue) {
                 ScoreNavHost(
                     navController = navController,
+                    onSignIn = onSignIn,
                     welcomeName = welcomeName,
                     showWelcomeBanner = isLoggedIn && !welcomeBannerDismissed,
                 )
@@ -148,6 +150,9 @@ sealed class ScoreScreens {
 
     @Serializable
     data object ProfileScreen : ScoreScreens()
+
+    @Serializable
+    data object BookmarksScreen : ScoreScreens()
 }
 
 data class NavItem(

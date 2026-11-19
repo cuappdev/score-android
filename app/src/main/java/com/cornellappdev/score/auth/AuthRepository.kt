@@ -100,6 +100,15 @@ constructor(private val authApi: AuthApi, private val sessionStorage: SessionSto
             saveSession(current.copy(onboardingStage = nextStage))
         }
 
+    suspend fun deleteAccount() {
+        val token = checkNotNull(getValidAccessToken()) { "Sign in to delete your account" }
+        mutex.withLock {
+            check(session?.accessToken == token) { "Session changed" }
+            authApi.deleteAccount(token)
+            clearSession()
+        }
+    }
+
     suspend fun signOut() {
         val previous =
             mutex.withLock {

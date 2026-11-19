@@ -10,10 +10,13 @@ import androidx.lifecycle.viewmodel.compose.LocalViewModelStoreOwner
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.toRoute
-import com.cornellappdev.score.model.ProfileData
+import com.cornellappdev.score.auth.AuthState
+import com.cornellappdev.score.auth.AuthStatusOverlay
+import com.cornellappdev.score.viewmodel.AccountViewModel
+import com.cornellappdev.score.screen.BookmarksScreen
 import com.cornellappdev.score.screen.ProfileScreen
-import com.cornellappdev.score.viewmodel.OnboardingSequenceViewModel
 import com.cornellappdev.score.model.ScoreEvent
 import com.cornellappdev.score.nav.root.ScoreScreens
 import com.cornellappdev.score.nav.root.ScoreScreens.Home
@@ -30,6 +33,7 @@ import kotlinx.serialization.json.Json
 @Composable
 fun ScoreNavHost(
     navController: NavHostController,
+    onSignIn: () -> Unit,
     welcomeName: String? = null,
     showWelcomeBanner: Boolean = false,
 ) {
@@ -40,6 +44,8 @@ fun ScoreNavHost(
     //  screen instead of their individual tabs. This way the view models are not reconstructed
     //  everytime you switch tabs.
     val mainScreenViewModelStoreOwner = checkNotNull(LocalViewModelStoreOwner.current)
+
+    val accountViewModel: AccountViewModel = hiltViewModel(mainScreenViewModelStoreOwner)
 
     NavHost(
         navController = navController,
@@ -93,6 +99,9 @@ fun ScoreNavHost(
         }
 
         composable<ScoreScreens.HighlightsScreen> {
+            val profile by accountViewModel.profile.collectAsStateWithLifecycle()
+            val auth by accountViewModel.authState.collectAsStateWithLifecycle()
+            val accountStatus by accountViewModel.status.collectAsStateWithLifecycle()
             CompositionLocalProvider(LocalViewModelStoreOwner provides mainScreenViewModelStoreOwner) {
                 HighlightsScreen(
                     toSearchScreen = {
@@ -102,10 +111,16 @@ fun ScoreNavHost(
                             )
                         )
                     },
+                    bookmarkedIds = profile.bookmarkedHighlightIds,
+                    onToggleBookmark = {
+                        if (auth is AuthState.SignedIn) accountViewModel.toggleBookmark(it)
+                        else onSignIn()
+                    },
                     toSubScreen = { subScreenType ->
                         navController.navigate(ScoreScreens.HighlightsSubScreen(subScreenType))
                     })
             }
+            AuthStatusOverlay(accountStatus, accountViewModel::dismissError)
         }
 
         composable<ScoreScreens.HighlightsSubScreen> { backStackEntry ->
@@ -140,27 +155,19 @@ fun ScoreNavHost(
             }
         }
 
+        composable<ScoreScreens.BookmarksScreen> {
+            BookmarksScreen(
+                viewModel = accountViewModel,
+                onSignIn = onSignIn,
+                onBack = { navController.navigateUp() },
+            )
+        }
         composable<ScoreScreens.ProfileScreen> {
-            ProfileRoute(displayName = welcomeName)
+            ProfileScreen(
+                viewModel = accountViewModel,
+                onShowBookmarks = { navController.navigate(ScoreScreens.BookmarksScreen) },
+                onSignIn = onSignIn,
+            )
         }
     }
-}
-
-
-@Composable
-private fun ProfileRoute(
-    displayName: String?,
-    viewModel: OnboardingSequenceViewModel = hiltViewModel()
-) {
-    ProfileScreen(
-        data = ProfileData(
-            name = displayName?.takeIf { it.isNotBlank() } ?: "Guest",
-            favorites = viewModel.getFavoriteSports(),
-            bookmarks = emptyList()
-        ),
-        initialPicture = viewModel.getProfilePicture(),
-        onPictureSelected = { viewModel.saveProfilePicture(it.name) },
-        onFavoritesChanged = { viewModel.saveFavoriteSports(it.toSet()) },
-        showBottomBar = false
-    )
 }

@@ -17,6 +17,7 @@ data class VideoHighlightData(
     val date: LocalDate?,
     val dateString: String,
     val sport: Sport?,
+    val id: String? = null,
 )
 
 data class ArticleHighlightData(
@@ -68,7 +69,8 @@ fun HighlightsQuery.YoutubeVideo.toHighlightData(): HighlightData? {
             } else {
                 GenderDivision.FEMALE
             },
-            duration = duration
+            duration = duration,
+            id = id,
         )
     )
 }
