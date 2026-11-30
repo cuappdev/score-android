@@ -1,6 +1,8 @@
 package com.cornellappdev.score.auth
 
 import android.app.Activity
+import android.net.ConnectivityManager
+import android.net.NetworkCapabilities
 import android.util.Log
 import androidx.credentials.exceptions.GetCredentialCancellationException
 import androidx.credentials.exceptions.NoCredentialException
@@ -43,6 +45,10 @@ constructor(private val repository: AuthRepository, private val google: GoogleSi
 
     fun signIn(activity: Activity) {
         if (mutableSignInState.value.busy) return
+        if (!activity.hasInternetConnection()) {
+            mutableSignInState.value = SignInState(error = R.string.auth_no_internet)
+            return
+        }
         viewModelScope.launch {
             mutableSignInState.value = SignInState(busy = true)
             try {
@@ -57,7 +63,13 @@ constructor(private val repository: AuthRepository, private val google: GoogleSi
                 mutableSignInState.value = SignInState()
             } catch (_: NoCredentialException) {
                 Log.w(TAG, "No Google account is available for sign-in")
-                mutableSignInState.value = SignInState(error = R.string.auth_no_google_account)
+                mutableSignInState.value = SignInState(
+                    error = if (activity.hasInternetConnection()) {
+                        R.string.auth_no_google_account
+                    } else {
+                        R.string.auth_no_internet
+                    }
+                )
             } catch (_: CornellAccountRequiredException) {
                 Log.w(TAG, "Google sign-in rejected: account is not a Cornell account")
                 mutableSignInState.value = SignInState(error = R.string.auth_cornell_required)
@@ -71,10 +83,28 @@ constructor(private val repository: AuthRepository, private val google: GoogleSi
                     "Sign-in failed (${error.javaClass.simpleName}): ${error.message}",
                     error
                 )
-                google.signOut()
-                mutableSignInState.value = SignInState(error = R.string.auth_sign_in_failed)
+                mutableSignInState.value = SignInState(
+                    error = if (activity.hasInternetConnection()) {
+                        R.string.auth_sign_in_failed
+                    } else {
+                        R.string.auth_no_internet
+                    }
+                )
+                try {
+                    google.signOut()
+                } catch (cleanupError: CancellationException) {
+                    throw cleanupError
+                } catch (cleanupError: Exception) {
+                    Log.w(TAG, "Could not clear Google credential state", cleanupError)
+                }
             }
         }
+    }
+
+    private fun Activity.hasInternetConnection(): Boolean {
+        val connectivity = getSystemService(ConnectivityManager::class.java)
+        return connectivity?.getNetworkCapabilities(connectivity.activeNetwork)
+            ?.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED) == true
     }
 
     fun dismissError() {
