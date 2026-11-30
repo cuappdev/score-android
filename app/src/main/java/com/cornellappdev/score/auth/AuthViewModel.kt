@@ -60,7 +60,13 @@ constructor(private val repository: AuthRepository, private val google: GoogleSi
                 mutableSignInState.value = SignInState()
             } catch (error: GetCredentialCancellationException) {
                 Log.w(TAG, "Google credential flow was cancelled: ${error.message}", error)
-                mutableSignInState.value = SignInState()
+                mutableSignInState.value = SignInState(
+                    error = if (activity.hasInternetConnection()) {
+                        R.string.auth_sign_in_incomplete
+                    } else {
+                        R.string.auth_no_internet
+                    }
+                )
             } catch (_: NoCredentialException) {
                 Log.w(TAG, "No Google account is available for sign-in")
                 mutableSignInState.value = SignInState(
