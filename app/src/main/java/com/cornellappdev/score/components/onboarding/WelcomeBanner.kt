@@ -17,22 +17,21 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.text.SpanStyle
-import androidx.compose.ui.text.buildAnnotatedString
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.cornellappdev.score.R
+import com.cornellappdev.score.theme.GradientDarkRed
+import com.cornellappdev.score.theme.GradientLightRed
 import com.cornellappdev.score.theme.Style.heading2
+import com.cornellappdev.score.util.welcomeBannerText
 
 @Composable
 fun WelcomeBanner(
     name: String?,
     modifier: Modifier = Modifier
 ) {
-    val gradientRed = Brush.horizontalGradient(0f to Color(0xFFBC2811), 1000f to Color(0xFF62180C))
+    val gradientRed = Brush.horizontalGradient(0f to GradientLightRed, 1000f to GradientDarkRed)
     Row(
         modifier = modifier
             .clip(shape = RoundedCornerShape(12.dp))
@@ -49,17 +48,7 @@ fun WelcomeBanner(
             modifier = Modifier.size(50.dp)
         )
         Text(
-            text = buildAnnotatedString {
-                append("Welcome to Score")
-                if (name.isNullOrBlank()) {
-                    append("!")
-                } else {
-                    append(" ")
-                    withStyle(SpanStyle(fontWeight = FontWeight.Bold)) {
-                        append("$name!")
-                    }
-                }
-            },
+            text = welcomeBannerText(name),
             modifier = Modifier.weight(1f),
             style = heading2,
             color = Color.White,
@@ -68,6 +57,7 @@ fun WelcomeBanner(
         )
     }
 }
+
 
 @Preview
 @Composable
