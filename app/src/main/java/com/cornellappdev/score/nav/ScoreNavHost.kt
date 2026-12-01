@@ -1,6 +1,11 @@
 package com.cornellappdev.score.nav
 
 import GameScoreSummaryScreenDetail
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
@@ -36,14 +41,19 @@ fun ScoreNavHost(
     //  everytime you switch tabs.
     val mainScreenViewModelStoreOwner = checkNotNull(LocalViewModelStoreOwner.current)
 
+    var welcomeDismissed by rememberSaveable(welcomeName) { mutableStateOf(false) }
+
     NavHost(
         navController = navController,
         startDestination = Home
     ) {
         composable<Home> {
+            DisposableEffect(Unit) {
+                onDispose { welcomeDismissed = true }
+            }
             CompositionLocalProvider(LocalViewModelStoreOwner provides mainScreenViewModelStoreOwner) {
                 HomeScreen(
-                    welcomeName = welcomeName,
+                    welcomeName = welcomeName.takeUnless { welcomeDismissed },
                     navigateToGameDetails = {
                         navController.navigate(ScoreScreens.GameDetailsPage(it))
                     },

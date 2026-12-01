@@ -24,3 +24,24 @@ data class ProfileFavorite(val sport: Sport, val gender: GenderDivision) {
         }
     }
 }
+
+val availableFavoriteSports = setOf(
+    Sport.BASKETBALL, Sport.ICE_HOCKEY, Sport.LACROSSE, Sport.SOCCER,
+    Sport.FIELD_HOCKEY, Sport.BASEBALL, Sport.FOOTBALL
+)
+
+val ProfileFavorite.isAvailable: Boolean
+    get() = sport in availableFavoriteSports &&
+        gender in listOf(GenderDivision.MALE, GenderDivision.FEMALE) &&
+        (sport.gender == GenderDivision.ALL || sport.gender == gender)
+
+fun favoriteSelections(
+    selections: List<SportSelection>, gender: GenderDivision, favorites: Set<ProfileFavorite>
+): List<SportSelection> = selections.filter {
+    gender != GenderDivision.FAVORITES || favorites.isEmpty() ||
+        it is SportSelection.All ||
+        (it is SportSelection.SportSelect && favorites.any { favorite -> favorite.sport == it.sport })
+}
+
+fun Set<ProfileFavorite>.matchesTeam(sport: String, gender: String): Boolean =
+    any { it.sport.displayName == sport && it.gender.displayName == gender }

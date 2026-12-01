@@ -153,7 +153,7 @@ private fun PastGamesLazyColumn(
                     onGenderSelected = onGenderSelected,
                     onSportSelected = onSportSelected,
                     toProfile = navigateToProfile,
-                    favoriteSports = emptySet() //todo pass in a preferences viewmodel
+                    favoriteSports = uiState.favoriteSports
                 )
             }
             Box(modifier = Modifier.background(White)) {

@@ -1,5 +1,6 @@
 package com.cornellappdev.score.auth
 
+import com.cornellappdev.score.model.OnboardingPreferencesRepository
 import javax.inject.Inject
 import javax.inject.Singleton
 import kotlinx.coroutines.CancellationException
@@ -11,7 +12,11 @@ import kotlinx.coroutines.sync.withLock
 @Singleton
 class AuthRepository
 @Inject
-constructor(private val api: AuthApi, private val storage: SessionStorage) {
+constructor(
+    private val api: AuthApi,
+    private val storage: SessionStorage,
+    private val preferences: OnboardingPreferencesRepository,
+) {
     private val mutex = Mutex()
     private val mutableState = MutableStateFlow<AuthState>(AuthState.Loading)
     val state = mutableState.asStateFlow()
@@ -117,6 +122,7 @@ constructor(private val api: AuthApi, private val storage: SessionStorage) {
 
     private suspend fun clearSession() {
         storage.clear()
+        preferences.clearAccountPreferences()
         session = null
         restored = true
         publishState()

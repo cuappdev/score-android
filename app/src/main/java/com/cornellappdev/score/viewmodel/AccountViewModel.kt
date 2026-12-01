@@ -40,12 +40,17 @@ constructor(
 
     init {
         viewModelScope.launch {
+            preferences.favorites.collect { favorites ->
+                mutableProfile.value = mutableProfile.value.copy(favorites = favorites.toList())
+            }
+        }
+        viewModelScope.launch {
             auth.state.collectLatest { state ->
-                mutableProfile.value = ProfileData("Guest", emptyList(), emptyList())
+                mutableProfile.value = ProfileData("Guest", preferences.getFavoriteSports().toList(), emptyList())
+                if (state == AuthState.SignedOut) accounts.resetFavoriteSync()
                 if (state is AuthState.SignedIn) {
                     mutableProfile.value = mutableProfile.value.copy(name = state.user.name)
                 }
-                if (state == AuthState.SignedOut) preferences.clearAccountPreferences()
                 if (state != AuthState.Loading) {
                     perform {
                         if (state is AuthState.SignedIn) refresh()
@@ -62,6 +67,10 @@ constructor(
     }
 
     fun saveFavorites(favorites: List<ProfileFavorite>) = runAction {
+        if (auth.state.value !is AuthState.SignedIn) {
+            preferences.saveFavoriteSports(favorites.toSet())
+            return@runAction
+        }
         try {
             accounts.saveFavorites(favorites.toSet())
         } finally {
@@ -78,13 +87,11 @@ constructor(
 
     fun signOut() = runAction {
         auth.signOut()
-        preferences.clearAccountPreferences()
         google.signOut()
     }
 
     fun deleteAccount() = runAction {
         auth.deleteAccount()
-        preferences.clearAccountPreferences()
         google.signOut()
     }
 
@@ -93,7 +100,7 @@ constructor(
     }
 
     private suspend fun refresh() {
-        mutableProfile.value = accounts.profile()
+        mutableProfile.value = accounts.syncFavorites()
     }
 
     private fun runAction(action: suspend () -> Unit) {

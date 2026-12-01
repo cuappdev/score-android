@@ -15,6 +15,12 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.saveable.rememberSaveable
+import com.cornellappdev.score.components.GenderDivisionFilter
+import com.cornellappdev.score.model.GenderDivision
+import com.cornellappdev.score.model.ProfileFavorite
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
@@ -60,6 +66,7 @@ fun HighlightsScreen(
                     .filterIsInstance<HighlightData.Video>()
                     .mapNotNull { it.data.sport }
                     .distinct(),
+            favorites = profile.favorites.toSet(),
             toSearchScreen = onSearch,
             allHighlightsList = highlights,
             bookmarkedIds = profile.bookmarkedHighlightIds,
@@ -82,7 +89,7 @@ fun HighlightsScreen(
                 verticalArrangement = Arrangement.spacedBy(16.dp),
             ) {
                 if (items.isEmpty()) {
-                    item { Text(stringResource(R.string.profile_no_bookmarks)) }
+                    item { EmptyBookmarks() }
                 }
                 items(items) { highlight ->
                     Column {
@@ -115,6 +122,7 @@ fun HighlightsScreen(
 @Composable
 private fun HighlightsScreenLayout(
     toSearchScreen: () -> Unit,
+    favorites: Set<ProfileFavorite> = emptySet(),
     sportList: List<Sport> = emptyList(), //note - emptyLists are placeholders for nav to work, will replace will viewModel
     todayHighlightsList: List<HighlightData> = emptyList(),
     pastThreeHighlightsList: List<HighlightData> = emptyList(),
@@ -122,6 +130,34 @@ private fun HighlightsScreenLayout(
     bookmarkedIds: Set<String> = emptySet(),
     onToggleBookmark: ((HighlightData) -> Unit)? = null,
 ) {
+    var gender by rememberSaveable { mutableStateOf(GenderDivision.FAVORITES) }
+    var selectedSportName by rememberSaveable { mutableStateOf<String?>(null) }
+    val visibleSports = sportList.filter { sport ->
+        when (gender) {
+            GenderDivision.FAVORITES -> favorites.isEmpty() || favorites.any { it.sport == sport }
+            GenderDivision.ALL -> true
+            else -> sport.gender == GenderDivision.ALL || sport.gender == gender
+        }
+    }
+    val selectedSport = visibleSports.find { it.name == selectedSportName }
+    fun matches(highlight: HighlightData): Boolean {
+        val sport = when (highlight) {
+            is HighlightData.Video -> highlight.data.sport
+            is HighlightData.Article -> highlight.data.sport
+        }
+        val division = (highlight as? HighlightData.Video)?.data?.gender ?: sport?.gender
+        val matchesDivision = when (gender) {
+            GenderDivision.FAVORITES -> favorites.isEmpty() || favorites.any {
+                it.sport == sport && (division == GenderDivision.ALL || it.gender == division)
+            }
+            GenderDivision.ALL -> true
+            else -> division == GenderDivision.ALL || division == gender
+        }
+        return matchesDivision && (selectedSport == null || sport == selectedSport)
+    }
+    val visibleHighlights = allHighlightsList.filter(::matches)
+    val visibleToday = todayHighlightsList.filter(::matches)
+    val visiblePast = pastThreeHighlightsList.filter(::matches)
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -136,22 +172,29 @@ private fun HighlightsScreenLayout(
             HighlightsSearchEntryPointRow(toSearchScreen)
         }
         Spacer(modifier = Modifier.height(16.dp))
-        HighlightsFilterRow(sportList, { /*todo: handle with viewmodel*/ })
+        GenderDivisionFilter(selectedGender = gender, onGenderSelected = {
+            gender = it
+            selectedSportName = null
+        })
+        Spacer(modifier = Modifier.height(16.dp))
+        HighlightsFilterRow(visibleSports, {
+            selectedSportName = if (selectedSport == it) null else it.name
+        }, selectedSport)
         Spacer(modifier = Modifier.height(24.dp))
-        if (todayHighlightsList.isEmpty() && pastThreeHighlightsList.isEmpty() && allHighlightsList.isEmpty()) {
+        if (visibleToday.isEmpty() && visiblePast.isEmpty() && visibleHighlights.isEmpty()) {
             EmptyStateBox(
                 icon = R.drawable.ic_kid_star,
                 title = "No results yet.",
             )
         }
-        if (allHighlightsList.isNotEmpty()) {
-            HighlightsCardRow(allHighlightsList, "All highlights", bookmarkedIds, onToggleBookmark)
+        if (visibleHighlights.isNotEmpty()) {
+            HighlightsCardRow(visibleHighlights, "All highlights", bookmarkedIds, onToggleBookmark)
         }
-        if (todayHighlightsList.isNotEmpty()) {
-            HighlightsCardRow(todayHighlightsList, "Today")
+        if (visibleToday.isNotEmpty()) {
+            HighlightsCardRow(visibleToday, "Today")
         }
-        if (pastThreeHighlightsList.isNotEmpty()) {
-            HighlightsCardRow(pastThreeHighlightsList, "Past 3 days")
+        if (visiblePast.isNotEmpty()) {
+            HighlightsCardRow(visiblePast, "Past 3 days")
         }
     }
 }

@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Text
+import com.cornellappdev.score.model.isAvailable
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -39,7 +40,7 @@ fun OnboardingFavoriteSportsScreen(
     modifier: Modifier = Modifier
 ) {
     var gender by rememberSaveable { mutableStateOf(GenderDivision.ALL) }
-    val options = (favorites + favoriteSportOptions).distinct()
+    val options = (favorites + favoriteSportOptions).filter { it.isAvailable }.distinct()
         .filter { gender == GenderDivision.ALL || it.gender == gender }
         .sortedWith(selectedFavoritesFirst(favorites))
 

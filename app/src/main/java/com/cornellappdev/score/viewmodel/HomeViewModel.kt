@@ -3,6 +3,9 @@ package com.cornellappdev.score.viewmodel
 import com.cornellappdev.score.components.DateFilter
 import com.cornellappdev.score.components.LocationFilter
 import com.cornellappdev.score.components.PriceFilter
+import com.cornellappdev.score.model.ProfileFavorite
+import com.cornellappdev.score.model.favoriteSelections
+import com.cornellappdev.score.model.matchesTeam
 import com.cornellappdev.score.model.ApiResponse
 import com.cornellappdev.score.model.GameCardData
 import com.cornellappdev.score.model.GenderDivision
@@ -20,6 +23,7 @@ data class HomeUiState(
     val selectedGender: GenderDivision,
     val sportSelect: SportSelection,
     val selectionList: List<SportSelection>,
+    val favoriteTeams: Set<ProfileFavorite> = emptySet(),
     val favoriteSports: Set<Sport>,
     val loadedState: ApiResponse<List<GameCardData>>,
     val priceFilter: PriceFilter? = null,
@@ -32,12 +36,11 @@ data class HomeUiState(
     //TODO: refactor filters to use flows - not best practice to expose original games list to the view
     val filteredGames: List<GameCardData>
         get() {
-            val favoriteSportNames = favoriteSports.map { it.displayName }
             return games.filter { game ->
                 val matchesGender = when (selectedGender) {
                     GenderDivision.ALL -> true
                     GenderDivision.FAVORITES -> if (favoriteSports.isNotEmpty()) {
-                        game.sport in favoriteSportNames
+                        favoriteTeams.matchesTeam(game.sport, game.gender)
                     } else {
                         true
                     }
@@ -73,7 +76,7 @@ data class HomeUiState(
         }
 
     val upcomingGames: List<GameCardData>
-        get() = games.take(3)
+        get() = filteredGames.take(3)
 }
 
 @HiltViewModel
@@ -85,6 +88,7 @@ class HomeViewModel @Inject constructor(
         selectedGender = GenderDivision.FAVORITES,
         sportSelect = SportSelection.All,
         selectionList = Sport.getSportSelectionList(GenderDivision.FAVORITES),
+        favoriteTeams = preferencesRepository.getFavoriteSports(),
         favoriteSports = preferencesRepository.getFavoriteSportNames()
             .mapNotNull { runCatching { Sport.valueOf(it) }.getOrNull() }
             .toSet(),
@@ -92,8 +96,23 @@ class HomeViewModel @Inject constructor(
     )
 ) {
     init {
+        asyncCollect(preferencesRepository.favorites) { favorites ->
+            applyMutation {
+                val sports = favorites.map { it.sport }.toSet()
+                val selections = selectionListFor(
+                    selectedGender, favorites,
+                    (loadedState as? ApiResponse.Success)?.data.orEmpty()
+                )
+                copy(
+                    favoriteTeams = favorites,
+                    favoriteSports = sports,
+                    selectionList = selections,
+                    sportSelect = sportSelect.takeIf { it in selections } ?: SportSelection.All
+                )
+            }
+        }
         applyMutation {
-            copy(selectionList = selectionListFor(selectedGender, favoriteSports, emptyList()))
+            copy(selectionList = selectionListFor(selectedGender, favoriteTeams, emptyList()))
         }
         scoreRepository.fetchGames()
         asyncCollect(scoreRepository.upcomingGamesFlow) { response ->
@@ -109,7 +128,7 @@ class HomeViewModel @Inject constructor(
                     loadedState = loadedState,
                     selectionList = selectionListFor(
                         selectedGender,
-                        favoriteSports,
+                        favoriteTeams,
                         (loadedState as? ApiResponse.Success)?.data.orEmpty()
                     )
                 )
@@ -128,9 +147,10 @@ class HomeViewModel @Inject constructor(
         applyMutation {
             copy(
                 selectedGender = gender,
+                sportSelect = SportSelection.All,
                 selectionList = selectionListFor(
                     gender,
-                    favoriteSports,
+                    favoriteTeams,
                     (loadedState as? ApiResponse.Success)?.data.orEmpty()
                 ),
             )
@@ -167,14 +187,14 @@ class HomeViewModel @Inject constructor(
 
     private fun selectionListFor(
         gender: GenderDivision,
-        favorites: Set<Sport>,
+        favorites: Set<ProfileFavorite>,
         upcomingGames: List<GameCardData>
     ): List<SportSelection> {
         val nextGameDateBySport = upcomingGames
             .groupBy { it.sport }
             .mapValues { (_, games) -> games.mapNotNull { it.date }.minOrNull() }
 
-        return Sport.getSportSelectionList(gender).sortedWith(
+        return favoriteSelections(Sport.getSportSelectionList(gender), gender, favorites).sortedWith(
             compareBy<SportSelection> { if (it is SportSelection.All) 0 else 1 }
                 .thenBy { selection ->
                     (selection as? SportSelection.SportSelect)
