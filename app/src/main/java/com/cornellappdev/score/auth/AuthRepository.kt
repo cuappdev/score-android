@@ -13,12 +13,12 @@ import kotlinx.coroutines.sync.withLock
 @Singleton
 class AuthRepository
 @Inject
-constructor(private val api: AuthApi, private val storage: SessionStorage) {
+constructor(private val authApi: AuthApi, private val sessionStorage: SessionStorage) {
     private val mutex = Mutex()
-    private val mutableState = MutableStateFlow<AuthState>(AuthState.Loading)
-    val state = mutableState.asStateFlow()
+    private val _authState = MutableStateFlow<AuthState>(AuthState.Loading)
+    val authState = _authState.asStateFlow()
     private var session: AuthSession? = null
-    private var restored = false
+    private var hasRestoredSession = false
 
     suspend fun restoreSession() {
         var restoredFromStorage = false
@@ -37,15 +37,12 @@ constructor(private val api: AuthApi, private val storage: SessionStorage) {
         }
 
         if (!restoredFromStorage) {
-            // Leave restored false so later accessToken calls or a future startup can retry.
-            mutex.withLock {
-                if (!restored) mutableState.value = AuthState.SignedOut
-            }
+            mutex.withLock { if (!hasRestoredSession) _authState.value = AuthState.SignedOut }
             return
         }
 
         try {
-            accessToken()
+            getValidAccessToken()
         } catch (error: CancellationException) {
             throw error
         } catch (_: Exception) {
@@ -58,15 +55,15 @@ constructor(private val api: AuthApi, private val storage: SessionStorage) {
             require(identity.user.email.endsWith("@cornell.edu", ignoreCase = true))
             val tokens =
                 try {
-                    api.login(identity.firebaseIdToken)
+                    authApi.login(identity.firebaseIdToken)
                 } catch (_: UserNotFoundException) {
-                    api.signup(identity.firebaseIdToken)
+                    authApi.signup(identity.firebaseIdToken)
                 }
             saveSession(AuthSession(identity.user, tokens.accessToken, tokens.refreshToken))
-            restored = true
+            hasRestoredSession = true
         }
 
-    suspend fun accessToken(): String? =
+    suspend fun getValidAccessToken(): String? =
         mutex.withLock {
             restoreStoredSession()
             val current = session ?: return@withLock null
@@ -76,7 +73,7 @@ constructor(private val api: AuthApi, private val storage: SessionStorage) {
                 return@withLock null
             }
             try {
-                val token = api.refresh(current.refreshToken)
+                val token = authApi.refresh(current.refreshToken)
                 saveSession(current.copy(accessToken = token))
                 token
             } catch (_: InvalidSessionException) {
@@ -94,7 +91,7 @@ constructor(private val api: AuthApi, private val storage: SessionStorage) {
             } ?: return
         for (token in listOf(previous.refreshToken, previous.accessToken)) {
             try {
-                api.revoke(token)
+                authApi.revoke(token)
             } catch (error: CancellationException) {
                 throw error
             } catch (_: Exception) {}
@@ -102,27 +99,27 @@ constructor(private val api: AuthApi, private val storage: SessionStorage) {
     }
 
     private suspend fun restoreStoredSession() {
-        if (restored) return
-        session = storage.read()
-        restored = true
+        if (hasRestoredSession) return
+        session = sessionStorage.read()
+        hasRestoredSession = true
         publishState()
     }
 
     private suspend fun saveSession(value: AuthSession) {
-        storage.save(value)
+        sessionStorage.save(value)
         session = value
         publishState()
     }
 
     private suspend fun clearSession() {
-        storage.clear()
+        sessionStorage.clear()
         session = null
-        restored = true
+        hasRestoredSession = true
         publishState()
     }
 
     private fun publishState() {
-        mutableState.value = session?.let { AuthState.SignedIn(it.user) } ?: AuthState.SignedOut
+        _authState.value = session?.let { AuthState.SignedIn(it.user) } ?: AuthState.SignedOut
     }
 
     private companion object {
