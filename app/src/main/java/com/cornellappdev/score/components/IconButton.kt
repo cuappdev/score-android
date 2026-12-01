@@ -55,7 +55,7 @@ fun IconButton(
 @Composable
 private fun IconButtonPreview() = ScorePreview {
     IconButton(
-        icon = painterResource(id = R.drawable.advanced_filter),
+        icon = painterResource(id = R.drawable.ic_right_chevron),
         contentDescription = "Example Icon",
         onClick = {}
     )

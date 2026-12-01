@@ -13,15 +13,9 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Text
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -30,7 +24,6 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import com.cornellappdev.score.R
-import com.cornellappdev.score.components.AdvancedFilterBottomSheet
 import com.cornellappdev.score.components.EmptyStateBox
 import com.cornellappdev.score.components.ErrorState
 import com.cornellappdev.score.components.GameCard
@@ -56,7 +49,6 @@ import com.cornellappdev.score.util.sportSelectionList
 import com.cornellappdev.score.viewmodel.HomeUiState
 import com.cornellappdev.score.viewmodel.HomeViewModel
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun HomeScreen(
     navigateToProfile: () -> Unit,
@@ -67,8 +59,6 @@ fun HomeScreen(
     navigateToGameDetails: (String) -> Unit = {}
 ) {
     val uiState = homeViewModel.collectUiStateValue()
-    var showBottomSheet by remember { mutableStateOf(false) }
-    val sheetState = rememberModalBottomSheetState()
     Column(
         verticalArrangement = Arrangement.spacedBy(16.dp, Alignment.Top),
         modifier = modifier
@@ -96,23 +86,11 @@ fun HomeScreen(
                 )
             }
         }
-        if (showBottomSheet) {
-            AdvancedFilterBottomSheet(
-                sheetState = sheetState,
-                onDismiss = { showBottomSheet = false },
-                onApply = { price, location, date ->
-                    homeViewModel.onApplyAdvancedFilters(price, location, date)
-                },
-                onReset = {
-                    homeViewModel.onResetAdvancedFilters()
-                }
-            )
-        }
     }
 }
 
 
-@OptIn(ExperimentalFoundationApi::class, ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun HomeContent(
     uiState: HomeUiState,

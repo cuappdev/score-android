@@ -1,8 +1,5 @@
 package com.cornellappdev.score.viewmodel
 
-import com.cornellappdev.score.components.DateFilter
-import com.cornellappdev.score.components.LocationFilter
-import com.cornellappdev.score.components.PriceFilter
 import com.cornellappdev.score.model.ApiResponse
 import com.cornellappdev.score.model.GameCardData
 import com.cornellappdev.score.model.GameFilter
@@ -23,9 +20,6 @@ data class HomeUiState(
     val selectionList: List<SportSelection>,
     val favoriteSports: Set<ProfileFavorite>,
     val loadedState: ApiResponse<List<GameCardData>>,
-    val priceFilter: PriceFilter? = null,
-    val locationFilter: LocationFilter? = null,
-    val dateFilter: DateFilter? = null
 ) {
     private val games: List<GameCardData>
         get() = (loadedState as? ApiResponse.Success)?.data.orEmpty()
@@ -51,27 +45,7 @@ data class HomeUiState(
                     is SportSelection.SportSelect -> game.sport == sportSelect.sport.displayName
                     else -> true
                 }
-                val matchesLocation = when (locationFilter) {
-                    LocationFilter.ON_CAMPUS -> game.isHome
-                    else -> true
-                }
-                val matchesDate = when (dateFilter) {
-                    DateFilter.TODAY -> game.date == LocalDate.now()
-                    DateFilter.WITHIN_7_DAYS -> game.date?.isBefore(
-                        LocalDate.now().plusDays(8)
-                    ) == true && (game.date?.isAfter(LocalDate.now().minusDays(1)) == true)
-
-                    DateFilter.WITHIN_A_MONTH -> game.date?.isBefore(
-                        LocalDate.now().plusMonths(1)
-                    ) == true && (game.date?.isAfter(LocalDate.now().minusDays(1)) == true)
-
-                    DateFilter.OVER_A_MONTH -> game.date?.isAfter(
-                        LocalDate.now().plusMonths(1)
-                    ) == true
-
-                    null -> true
-                }
-                matchesGender && matchesSport && matchesLocation && matchesDate
+                matchesGender && matchesSport
             }
         }
 
@@ -148,30 +122,6 @@ class HomeViewModel @Inject constructor(
 
     fun onSportSelected(sport: SportSelection) {
         applyMutation { copy(sportSelect = sport) }
-    }
-
-    fun onApplyAdvancedFilters(
-        priceFilter: PriceFilter?,
-        locationFilter: LocationFilter?,
-        dateFilter: DateFilter?
-    ) {
-        applyMutation {
-            copy(
-                priceFilter = priceFilter,
-                locationFilter = locationFilter,
-                dateFilter = dateFilter
-            )
-        }
-    }
-
-    fun onResetAdvancedFilters() {
-        applyMutation {
-            copy(
-                priceFilter = null,
-                locationFilter = null,
-                dateFilter = null
-            )
-        }
     }
 
     private fun selectionListFor(
