@@ -2,7 +2,9 @@ package com.cornellappdev.score.viewmodel
 
 import com.cornellappdev.score.model.ApiResponse
 import com.cornellappdev.score.model.GameCardData
-import com.cornellappdev.score.model.GenderDivision
+import com.cornellappdev.score.model.GameFilter
+import com.cornellappdev.score.model.OnboardingPreferencesRepository
+import com.cornellappdev.score.model.ProfileFavorite
 import com.cornellappdev.score.model.ScoreRepository
 import com.cornellappdev.score.model.Sport
 import com.cornellappdev.score.model.SportSelection
@@ -13,55 +15,78 @@ import java.time.LocalDate
 import javax.inject.Inject
 
 data class HomeUiState(
-    val selectedGender: GenderDivision,
+    val selectedFilter: GameFilter,
     val sportSelect: SportSelection,
     val selectionList: List<SportSelection>,
-    val loadedState: ApiResponse<List<GameCardData>>
+    val favoriteSports: Set<ProfileFavorite>,
+    val loadedState: ApiResponse<List<GameCardData>>,
 ) {
+    private val games: List<GameCardData>
+        get() = (loadedState as? ApiResponse.Success)?.data.orEmpty()
+
     //TODO: refactor filters to use flows - not best practice to expose original games list to the view
     val filteredGames: List<GameCardData>
-        get() = when (loadedState) {
-            is ApiResponse.Success -> loadedState.data.filter { game ->
-                (selectedGender == GenderDivision.ALL || game.gender == selectedGender.displayName) &&
-                        (sportSelect is SportSelection.All ||
-                                (sportSelect is SportSelection.SportSelect && game.sport == sportSelect.sport.displayName))
+        get() {
+            return games.filter { game ->
+                val matchesGender = when (selectedFilter) {
+                    GameFilter.ALL -> true
+                    GameFilter.FAVORITES -> if (favoriteSports.isNotEmpty()) {
+                        favoriteSports.any { favorite ->
+                            game.sport == favorite.sport.displayName &&
+                                    game.gender == favorite.gender.displayName
+                        }
+                    } else {
+                        true
+                    }
+
+                    else -> game.gender == selectedFilter.displayName
+                }
+                val matchesSport = when (sportSelect) {
+                    is SportSelection.SportSelect -> game.sport == sportSelect.sport.displayName
+                    else -> true
+                }
+                matchesGender && matchesSport
             }
-
-            ApiResponse.Loading -> emptyList()
-            ApiResponse.Error -> emptyList()
         }
-    val upcomingGames: List<GameCardData>
-        get() = when (loadedState) {
-            is ApiResponse.Success -> loadedState.data
 
-            ApiResponse.Loading -> emptyList()
-            ApiResponse.Error -> emptyList()
-        }.take(3)
+    val upcomingGames: List<GameCardData>
+        get() = games.take(3)
 }
 
 @HiltViewModel
 class HomeViewModel @Inject constructor(
-    private val scoreRepository: ScoreRepository
+    private val scoreRepository: ScoreRepository,
+    preferencesRepository: OnboardingPreferencesRepository
 ) : BaseViewModel<HomeUiState>(
     HomeUiState(
-        selectedGender = GenderDivision.ALL,
+        selectedFilter = GameFilter.FAVORITES,
         sportSelect = SportSelection.All,
-        selectionList = Sport.getSportSelectionList(GenderDivision.ALL),
+        selectionList = Sport.getHomeSportSelectionList(GameFilter.FAVORITES),
+        favoriteSports = preferencesRepository.getFavoriteSports(),
         loadedState = ApiResponse.Loading
     )
 ) {
     init {
+        applyMutation {
+            copy(selectionList = selectionListFor(selectedFilter, favoriteSports, emptyList()))
+        }
         scoreRepository.fetchGames()
         asyncCollect(scoreRepository.upcomingGamesFlow) { response ->
             applyMutation {
+                val loadedState = response.map { list ->
+                    list.map { game ->
+                        game.toGameCardData()
+                    }.filter { game ->
+                        game.date?.isAfter(LocalDate.now().minusDays(1)) ?: false
+                    }.sortedBy { it.date }
+                }
                 copy(
-                    loadedState = response.map { list ->
-                        list.map { game ->
-                            game.toGameCardData()
-                        }.filter { game ->
-                            game.date?.isAfter(LocalDate.now().minusDays(1)) ?: false
-                        }.sortedBy { it.date }
-                    }
+                    loadedState = loadedState,
+                    selectionList = selectionListFor(
+                        selectedFilter,
+                        favoriteSports,
+                        (loadedState as? ApiResponse.Success)?.data.orEmpty()
+                    )
                 )
             }
         }
@@ -71,24 +96,60 @@ class HomeViewModel @Inject constructor(
         applyMutation {
             copy(loadedState = ApiResponse.Loading)
         }
-
         scoreRepository.fetchGames()
     }
 
-    fun onGenderSelected(gender: GenderDivision) {
+    fun onFilterSelected(filter: GameFilter) {
         applyMutation {
+            val newSelectionList = selectionListFor(
+                filter,
+                favoriteSports,
+                (loadedState as? ApiResponse.Success)?.data.orEmpty()
+            )
             copy(
-                selectedGender = gender,
-                selectionList = Sport.getSportSelectionList(gender),
+                selectedFilter = filter,
+                selectionList = newSelectionList,
+                sportSelect = if (
+                    sportSelect is SportSelection.All || sportSelect in newSelectionList
+                ) {
+                    sportSelect
+                } else {
+                    SportSelection.All
+                }
             )
         }
     }
 
     fun onSportSelected(sport: SportSelection) {
-        applyMutation {
-            copy(
-                sportSelect = sport
-            )
+        applyMutation { copy(sportSelect = sport) }
+    }
+
+    private fun selectionListFor(
+        filter: GameFilter,
+        favorites: Set<ProfileFavorite>,
+        upcomingGames: List<GameCardData>
+    ): List<SportSelection> {
+        val nextGameDateBySport = upcomingGames
+            .groupBy { it.sport }
+            .mapValues { (_, games) -> games.mapNotNull { it.date }.minOrNull() }
+
+        val sports = if (filter == GameFilter.FAVORITES) {
+            listOf(SportSelection.All) +
+                    favorites.map { SportSelection.SportSelect(it.sport) }.distinct()
+        } else {
+            Sport.getHomeSportSelectionList(filter)
         }
+
+        return sports.sortedWith(
+            compareBy<SportSelection> { if (it is SportSelection.All) 0 else 1 }
+                .thenBy { selection ->
+                    (selection as? SportSelection.SportSelect)
+                        ?.sport
+                        ?.displayName
+                        ?.let(nextGameDateBySport::get)
+                        ?: LocalDate.MAX
+                }
+                .thenBy { (it as? SportSelection.SportSelect)?.sport?.displayName.orEmpty() }
+        )
     }
 }

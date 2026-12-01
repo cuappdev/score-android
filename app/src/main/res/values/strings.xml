@@ -58,4 +58,7 @@
     <string name="auth_no_internet">Connect to the internet and try signing in again.</string>
     <string name="auth_error_title">Account</string>
     <string name="auth_no_google_account">No Google account is available for sign-in. Add your Cornell Google account to this device and try again.</string>
+<string name = "fav_info_banner_showing_all_sports">Showing all sports</string>
+    <string name="fav_info_banner_select_fav_sports">Select your favorite sports to personalize your feed.</string>
+    <string name = "go_to_profile">Go To Profile</string>
 </resources>

@@ -178,6 +178,14 @@ enum class Sport(
 
             return listOf(SportSelection.All) + filteredSports.map { SportSelection.SportSelect(it) }
         }
+        fun getHomeSportSelectionList(filter: GameFilter): List<SportSelection> =
+            getSportSelectionList(
+                when (filter) {
+                    GameFilter.MALE -> GenderDivision.MALE
+                    GameFilter.FEMALE -> GenderDivision.FEMALE
+                    GameFilter.ALL, GameFilter.FAVORITES -> GenderDivision.ALL
+                }
+            )
     }
 }
 
@@ -198,4 +206,11 @@ enum class GenderDivision(
     ALL(
         "All"
     )
+}
+
+enum class GameFilter(val displayName: String) {
+    FAVORITES("Favorites"),
+    ALL("All"),
+    MALE("Men's"),
+    FEMALE("Women's")
 }
