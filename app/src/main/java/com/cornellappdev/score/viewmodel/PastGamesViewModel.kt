@@ -49,12 +49,7 @@ data class PastGamesUiState(
             ApiResponse.Error -> emptyList()
         }
     val pastGames: List<GameCardData>
-        get() = when (loadedState) {
-            is ApiResponse.Success -> loadedState.data
-
-            ApiResponse.Loading -> emptyList()
-            ApiResponse.Error -> emptyList()
-        }.take(3)
+        get() = filteredGames.take(3)
 }
 
 @HiltViewModel
@@ -71,6 +66,21 @@ class PastGamesViewModel @Inject constructor(
     )
 ) {
     init {
+        asyncCollect(preferencesRepository.favorites) { favorites ->
+            applyMutation {
+                val selections = Sport.getSortedSportSelectionList(
+                    filter = selectedFilter,
+                    favorites = favorites,
+                    games = (loadedState as? ApiResponse.Success)?.data.orEmpty(),
+                    newestFirst = true
+                )
+                copy(
+                    favoriteSports = favorites,
+                    selectionList = selections,
+                    sportSelect = sportSelect.takeIf { it in selections } ?: SportSelection.All
+                )
+            }
+        }
         asyncCollect(scoreRepository.upcomingGamesFlow) { response ->
             applyMutation {
                 val loadedState = response.map { list ->

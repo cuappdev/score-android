@@ -6,6 +6,7 @@ import com.apollographql.apollo.api.ApolloResponse
 import com.apollographql.apollo.api.Operation
 import com.apollographql.apollo.api.http.HttpHeader
 import com.cornellappdev.score.auth.AuthRepository
+import com.cornellappdev.score.auth.AuthState
 import com.cornellappdev.score.auth.InvalidSessionException
 import com.cornellappdev.score.auth.isSessionRejected
 import com.example.score.AccountProfileQuery
@@ -30,6 +31,7 @@ constructor(
     private val preferences: OnboardingPreferencesRepository,
 ) {
     private val favoritesMutex = Mutex()
+    private var syncedAccountId: String? = null
 
     suspend fun fetchProfile(): ProfileData {
         val data = client.query(AccountProfileQuery()).executeAuthorized()
@@ -44,10 +46,10 @@ constructor(
                     }
                 ProfileFavorite(sport, gender)
             }
-        preferences.saveFavoriteSports(favorites.toSet())
+
         return ProfileData(
             name = data.me.name.orEmpty(),
-            favorites = favorites,
+            favorites = favorites.filter { it.isAvailable },
             bookmarks =
                 data.myBookmarkedHighlights.orEmpty().filterNotNull().mapNotNull {
                     it.accountHighlight.toHighlight()
@@ -56,36 +58,62 @@ constructor(
         )
     }
 
+    suspend fun syncFavorites(): ProfileData = favoritesMutex.withLock {
+        val accountId = (auth.authState.value as? AuthState.SignedIn)?.user?.id
+            ?: error("Sign in to sync favorites")
+        val remote = fetchProfile()
+        check((auth.authState.value as? AuthState.SignedIn)?.user?.id == accountId)
+        if (syncedAccountId == accountId) {
+            preferences.saveFavoriteSports(remote.favorites.toSet())
+            return@withLock remote
+        }
+        val combined = (preferences.getFavoriteSports() + remote.favorites).filter { it.isAvailable }.toSet()
+        // Keep the union locally even if the network fails, so the next refresh retries it.
+        preferences.saveFavoriteSports(combined)
+        writeFavorites(remote.favorites.toSet(), combined)
+        syncedAccountId = accountId
+        remote.copy(favorites = combined.toList())
+    }
+
+    fun resetFavoriteSync() {
+        syncedAccountId = null
+    }
+
     // Read the server first so retries and partially completed saves converge to the chosen set.
     suspend fun saveFavorites(favorites: Set<ProfileFavorite>) =
         favoritesMutex.withLock {
+            val available = favorites.filter { it.isAvailable }.toSet()
             val current = fetchProfile().favorites.toSet()
-            for (favorite in current - favorites) {
-                val removed =
-                    client
-                        .mutation(
-                            RemoveFavoriteTeamMutation(
-                                favorite.backendGender,
-                                favorite.sport.backendName,
-                            )
-                        )
-                        .executeAuthorized()
-                check(removed.removeFavoriteTeam?.success == true)
-            }
-            for (favorite in favorites - current) {
-                val added =
-                    client
-                        .mutation(
-                            AddFavoriteTeamMutation(
-                                favorite.backendGender,
-                                favorite.sport.backendName,
-                            )
-                        )
-                        .executeAuthorized()
-                check(added.addFavoriteTeam?.success == true)
-            }
-            preferences.saveFavoriteSports(favorites)
+            writeFavorites(current, available)
+            preferences.saveFavoriteSports(available)
         }
+
+    private suspend fun writeFavorites(current: Set<ProfileFavorite>, favorites: Set<ProfileFavorite>) {
+        for (favorite in current - favorites) {
+            val removed =
+                client
+                    .mutation(
+                        RemoveFavoriteTeamMutation(
+                            favorite.backendGender,
+                            favorite.sport.backendName,
+                        )
+                    )
+                    .executeAuthorized()
+            check(removed.removeFavoriteTeam?.success == true)
+        }
+        for (favorite in favorites - current) {
+            val added =
+                client
+                    .mutation(
+                        AddFavoriteTeamMutation(
+                            favorite.backendGender,
+                            favorite.sport.backendName,
+                        )
+                    )
+                    .executeAuthorized()
+            check(added.addFavoriteTeam?.success == true)
+        }
+    }
 
     suspend fun setBookmark(id: String, bookmarked: Boolean) {
         val success =

@@ -46,7 +46,7 @@ data class HomeUiState(
         }
 
     val upcomingGames: List<GameCardData>
-        get() = games.take(3)
+        get() = filteredGames.take(3)
 }
 
 @HiltViewModel
@@ -63,15 +63,20 @@ class HomeViewModel @Inject constructor(
     )
 ) {
     init {
-        applyMutation {
-            copy(
-                selectionList = Sport.getSortedSportSelectionList(
+        asyncCollect(preferencesRepository.favorites) { favorites ->
+            applyMutation {
+                val selections = Sport.getSortedSportSelectionList(
                     filter = selectedFilter,
-                    favorites = favoriteSports,
-                    games = emptyList(),
+                    favorites = favorites,
+                    games = (loadedState as? ApiResponse.Success)?.data.orEmpty(),
                     newestFirst = false
                 )
-            )
+                copy(
+                    favoriteSports = favorites,
+                    selectionList = selections,
+                    sportSelect = sportSelect.takeIf { it in selections } ?: SportSelection.All
+                )
+            }
         }
         scoreRepository.fetchGames()
         asyncCollect(scoreRepository.upcomingGamesFlow) { response ->
