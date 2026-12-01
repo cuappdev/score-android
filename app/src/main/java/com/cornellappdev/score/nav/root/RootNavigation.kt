@@ -162,16 +162,16 @@ val tabs = listOf(
         screen = ScoreScreens.Home,
     ),
     NavItem(
-        label = "Scores",
-        unselectedIcon = R.drawable.ic_scores,
-        selectedIcon = R.drawable.ic_scores_filled,
-        screen = ScoreScreens.ScoresScreen,
-    ),
-    NavItem(
         label = "Highlights",
         unselectedIcon = R.drawable.ic_nav_star,
         selectedIcon = R.drawable.ic_nav_star_filled,
         screen = ScoreScreens.HighlightsScreen,
+    ),
+    NavItem(
+        label = "Scores",
+        unselectedIcon = R.drawable.ic_scores,
+        selectedIcon = R.drawable.ic_scores_filled,
+        screen = ScoreScreens.ScoresScreen,
     ),
     NavItem(
         label = "Profile",

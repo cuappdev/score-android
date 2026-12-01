@@ -69,6 +69,7 @@ private fun HighlightsFilterButton(
 fun HighlightsFilterRow(
     sportList: List<Sport>,
     onFilterSelected: (Sport) -> Unit,
+    selectedSport: Sport? = null,
 ) {
     LazyRow(
         modifier = Modifier
@@ -78,7 +79,7 @@ fun HighlightsFilterRow(
     ) {
         item { Spacer(Modifier.width(12.dp)) }
         items(sportList) { item ->
-            HighlightsFilterButton(item, onFilterSelected)
+            HighlightsFilterButton(item, onFilterSelected, item == selectedSport)
         }
         item { Spacer(Modifier.width(12.dp)) }
     }

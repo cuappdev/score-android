@@ -101,32 +101,7 @@ fun EmptyProfileContent(
         ProfileSectionDivider()
         ProfileSectionHeading(R.string.profile_favorite_sports, R.string.profile_edit, Color.Black)
         Spacer(Modifier.height(16.dp))
-        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            Box(
-                Modifier
-                    .shadow(
-                        4.dp, RoundedCornerShape(20.dp), ambientColor = Color(0x12000000),
-                        spotColor = Color(0x12000000)
-                    )
-                    .background(Color.White, RoundedCornerShape(20.dp))
-                    .border(1.dp, GrayStroke, RoundedCornerShape(20.dp))
-                    .padding(24.dp),
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(
-                    painterResource(R.drawable.profile_add),
-                    null,
-                    Modifier.size(40.dp),
-                    tint = Color.Unspecified
-                )
-            }
-            Spacer(Modifier.height(8.dp))
-            Text(
-                stringResource(R.string.profile_add_sports),
-                style = Style.bodyMedium,
-                color = Color.Black
-            )
-        }
+        EmptyFavoriteSports {}
         ProfileSectionDivider()
         ProfileSectionHeading(
             R.string.profile_bookmarked_highlights,
@@ -134,35 +109,7 @@ fun EmptyProfileContent(
             GrayPrimary
         )
         Spacer(Modifier.height(24.dp))
-        Column(
-            Modifier
-                .fillMaxWidth()
-                .heightIn(min = 176.dp)
-                .border(1.dp, GrayStroke, RoundedCornerShape(12.dp))
-                .padding(24.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.Center
-        ) {
-            Box(
-                Modifier
-                    .size(44.dp)
-                    .background(GrayStroke, CircleShape),
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(
-                    painterResource(R.drawable.profile_bookmark),
-                    null,
-                    Modifier.size(24.dp),
-                    tint = Color.Unspecified
-                )
-            }
-            Spacer(Modifier.height(16.dp))
-            Text(
-                stringResource(R.string.profile_no_bookmarks),
-                style = Style.bodyNormal,
-                color = GrayPrimary
-            )
-        }
+        EmptyBookmarks()
     }
 }
 
@@ -273,8 +220,8 @@ internal fun ProfileTabBar() {
         verticalAlignment = Alignment.CenterVertically
     ) {
         ProfileTab(R.drawable.ic_schedule, R.string.profile_schedule, Modifier.weight(1f))
-        ProfileTab(R.drawable.ic_scores, R.string.profile_scores, Modifier.weight(1f))
         ProfileTab(R.drawable.ic_nav_star, R.string.profile_highlights, Modifier.weight(1f))
+        ProfileTab(R.drawable.ic_scores, R.string.profile_scores, Modifier.weight(1f))
         ProfileTab(
             R.drawable.profile_person,
             R.string.profile_title,
@@ -302,4 +249,68 @@ private fun ProfileTab(
 @Composable
 private fun EmptyProfileScreenPreview() {
     EmptyProfileScreen()
+}
+
+@Composable
+internal fun EmptyFavoriteSports(onClick: () -> Unit) {
+    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+        Box(
+            Modifier
+                .clickable(role = Role.Button, onClick = onClick)
+                .shadow(
+                    4.dp, RoundedCornerShape(20.dp), ambientColor = Color(0x12000000),
+                    spotColor = Color(0x12000000)
+                )
+                .background(Color.White, RoundedCornerShape(20.dp))
+                .border(1.dp, GrayStroke, RoundedCornerShape(20.dp))
+                .padding(24.dp),
+            contentAlignment = Alignment.Center
+        ) {
+            Icon(
+                painterResource(R.drawable.profile_add),
+                null,
+                Modifier.size(40.dp),
+                tint = Color.Unspecified
+            )
+        }
+        Spacer(Modifier.height(8.dp))
+        Text(
+            stringResource(R.string.profile_add_sports),
+            style = Style.bodyMedium,
+            color = Color.Black
+        )
+    }
+}
+
+@Composable
+internal fun EmptyBookmarks(modifier: Modifier = Modifier) {
+    Column(
+        modifier
+            .fillMaxWidth()
+            .heightIn(min = 176.dp)
+            .border(1.dp, GrayStroke, RoundedCornerShape(12.dp))
+            .padding(24.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center
+    ) {
+        Box(
+            Modifier
+                .size(44.dp)
+                .background(GrayStroke, CircleShape),
+            contentAlignment = Alignment.Center
+        ) {
+            Icon(
+                painterResource(R.drawable.profile_bookmark),
+                null,
+                Modifier.size(24.dp),
+                tint = Color.Unspecified
+            )
+        }
+        Spacer(Modifier.height(16.dp))
+        Text(
+            stringResource(R.string.profile_no_bookmarks),
+            style = Style.bodyNormal,
+            color = GrayPrimary
+        )
+    }
 }

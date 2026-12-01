@@ -6,15 +6,19 @@ import dagger.hilt.android.qualifiers.ApplicationContext
 import javax.inject.Inject
 import javax.inject.Singleton
 import androidx.core.content.edit
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.asStateFlow
 
 @Singleton
-class OnboardingPreferencesRepository @Inject constructor(
-    @ApplicationContext context: Context
+class OnboardingPreferencesRepository internal constructor(
+    private val preferences: SharedPreferences
 ) {
-    private val preferences: SharedPreferences = context.getSharedPreferences(
-        PREFERENCES_NAME,
-        Context.MODE_PRIVATE
+    @Inject constructor(@ApplicationContext context: Context) : this(
+        context.getSharedPreferences(PREFERENCES_NAME, Context.MODE_PRIVATE)
     )
+
+    private val mutableFavorites = MutableStateFlow(getFavoriteSports())
+    val favorites = mutableFavorites.asStateFlow()
 
     fun isOnboardingCompleted(): Boolean =
         preferences.getBoolean(KEY_ONBOARDING_COMPLETED, false)
@@ -30,14 +34,17 @@ class OnboardingPreferencesRepository @Inject constructor(
             ?: preferences.getStringSet("favorite_sports", emptySet()))
             .orEmpty()
             .mapNotNull { ProfileFavorite.fromStorageKey(it) }
+            .filter { it.isAvailable }
             .toSet()
 
     fun getFavoriteSportNames(): Set<String> = getFavoriteSports().map { it.sport.name }.toSet()
 
     fun saveFavoriteSports(favorites: Set<ProfileFavorite>) {
+        val available = favorites.filter { it.isAvailable }.toSet()
         preferences.edit {
-            putStringSet(KEY_ONBOARDING_FAVORITE_SPORTS, favorites.map { it.storageKey }.toSet())
+            putStringSet(KEY_ONBOARDING_FAVORITE_SPORTS, available.map { it.storageKey }.toSet())
         }
+        mutableFavorites.value = available
     }
 
     fun getProfilePicture(): String? =
@@ -55,6 +62,7 @@ class OnboardingPreferencesRepository @Inject constructor(
             remove("favorite_sports")
             remove(KEY_ONBOARDING_PROFILE_PICTURE)
         }
+        mutableFavorites.value = emptySet()
     }
 
     private companion object {

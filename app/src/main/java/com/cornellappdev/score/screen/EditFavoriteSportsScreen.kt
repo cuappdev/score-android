@@ -25,6 +25,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
+import com.cornellappdev.score.model.isAvailable
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -64,10 +65,10 @@ internal val favoriteSportComparator = compareBy<ProfileFavorite>(
 internal fun selectedFavoritesFirst(favorites: List<ProfileFavorite>): Comparator<ProfileFavorite> =
     compareBy<ProfileFavorite> { it !in favorites }.then(favoriteSportComparator)
 
-// Use the complete icon catalog, independent of sports with games in the current season.
-internal val favoriteSportOptions = Sport.entries.flatMap { sport ->
-    // The profile design includes both golf divisions, unlike the schedule catalog.
-    val divisions = if (sport.gender == GenderDivision.ALL || sport == Sport.GOLF) {
+// Only offer supported teams.
+internal val favoriteSportOptions = Sport.entries.filter { it in com.cornellappdev.score.model.availableFavoriteSports }.flatMap { sport ->
+    // Shared sports have separate men’s and women’s teams.
+    val divisions = if (sport.gender == GenderDivision.ALL) {
         listOf(GenderDivision.MALE, GenderDivision.FEMALE)
     } else listOf(sport.gender)
     divisions.map { ProfileFavorite(sport, it) }
@@ -81,7 +82,7 @@ fun EditFavoriteSportsScreen(
     modifier: Modifier = Modifier
 ) {
     var gender by rememberSaveable { mutableStateOf(GenderDivision.ALL) }
-    val options = (favorites + favoriteSportOptions).distinct()
+    val options = (favorites + favoriteSportOptions).filter { it.isAvailable }.distinct()
         .filter { gender == GenderDivision.ALL || it.gender == gender }
         .sortedWith(selectedFavoritesFirst(favorites))
 

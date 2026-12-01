@@ -94,7 +94,7 @@ fun ProfileScreen(
                     ProfilePicture.entries.find { it.name == preferences.getProfilePicture() }
                         ?: ProfilePicture.BLANK,
                 onPictureSelected = { preferences.saveProfilePicture(it.name) },
-                onFavoritesChanged = { if (signedIn) viewModel.saveFavorites(it) else onSignIn() },
+                onFavoritesChanged = viewModel::saveFavorites,
                 onShowAllBookmarks = onShowBookmarks,
                 showBottomBar = false,
                 onLogout = if (signedIn) ({ viewModel.signOut() }) else null,
@@ -220,12 +220,7 @@ fun ProfileContent(
             }
             if (data.favorites.isEmpty()) {
                 item {
-                    TextButton(onClick = onEditSports) {
-                        Text(
-                            stringResource(R.string.profile_add_sports),
-                            color = CrimsonPrimary
-                        )
-                    }
+                    EmptyFavoriteSports(onEditSports)
                 }
             }
         }
@@ -239,10 +234,7 @@ fun ProfileContent(
         }
         Spacer(Modifier.height(16.dp))
         if (data.bookmarks.isEmpty()) {
-            Text(
-                stringResource(R.string.profile_no_bookmarks), style = Style.bodyNormal,
-                modifier = Modifier.padding(horizontal = 24.dp), color = GrayPrimary
-            )
+            EmptyBookmarks(Modifier.padding(horizontal = 24.dp))
         } else {
             LazyRow(
                 contentPadding = PaddingValues(horizontal = 24.dp, vertical = 2.dp),
