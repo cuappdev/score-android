@@ -18,6 +18,7 @@ import com.cornellappdev.score.auth.AuthViewModel
 import com.cornellappdev.score.nav.root.RootNavigation
 import com.cornellappdev.score.screen.OnboardingSequence
 import com.cornellappdev.score.theme.CrimsonPrimary
+import com.cornellappdev.score.util.toWelcomeName
 
 @Composable
 fun ScoreApp(modifier: Modifier = Modifier, authViewModel: AuthViewModel = hiltViewModel()) {
@@ -25,7 +26,8 @@ fun ScoreApp(modifier: Modifier = Modifier, authViewModel: AuthViewModel = hiltV
     val signInState by authViewModel.signInState.collectAsStateWithLifecycle()
     val onboardingState by authViewModel.onboardingState.collectAsStateWithLifecycle()
     val activity = checkNotNull(LocalActivity.current)
-    val signedIn = authState is AuthState.SignedIn
+    val signedInUser = (authState as? AuthState.SignedIn)?.user
+    val signedIn = signedInUser != null
     val showMainApp =
         if (signedIn) {
             onboardingState.profileSetupCompleted
@@ -39,7 +41,10 @@ fun ScoreApp(modifier: Modifier = Modifier, authViewModel: AuthViewModel = hiltV
                 Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                     CircularProgressIndicator(color = CrimsonPrimary)
                 }
-            showMainApp -> RootNavigation()
+            showMainApp -> RootNavigation(
+                welcomeName = signedInUser?.toWelcomeName(),
+                isLoggedIn = signedIn,
+            )
             else ->
                 OnboardingSequence(
                     signedIn = signedIn,

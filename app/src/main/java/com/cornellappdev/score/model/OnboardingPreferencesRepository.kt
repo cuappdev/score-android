@@ -41,7 +41,8 @@ class OnboardingPreferencesRepository @Inject constructor(
     }
 
     fun getFavoriteSports(): Set<ProfileFavorite> =
-        preferences.getStringSet(KEY_ONBOARDING_FAVORITE_SPORTS, emptySet())
+        (preferences.getStringSet(KEY_ONBOARDING_FAVORITE_SPORTS, null)
+            ?: preferences.getStringSet("favorite_sports", emptySet()))
             .orEmpty()
             .mapNotNull { ProfileFavorite.fromStorageKey(it) }
             .toSet()
