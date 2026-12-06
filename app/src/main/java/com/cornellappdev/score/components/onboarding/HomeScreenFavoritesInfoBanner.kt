@@ -63,7 +63,7 @@ fun HomeScreenFavoritesInfoBanner(
 }
 
 @Composable
-fun GoToProfileButton(
+private fun GoToProfileButton(
     toProfile: () -> Unit,
     modifier: Modifier = Modifier
 ) {
