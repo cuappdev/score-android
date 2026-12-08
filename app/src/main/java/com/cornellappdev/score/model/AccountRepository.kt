@@ -28,7 +28,7 @@ constructor(
 ) {
     private val favoritesMutex = Mutex()
 
-    suspend fun profile(): ProfileData {
+    suspend fun fetchProfile(): ProfileData {
         val result = client.query(AccountProfileQuery()).httpHeaders(headers()).execute().checked()
         val data = checkNotNull(result.data)
         val favorites =
@@ -57,7 +57,7 @@ constructor(
     // Read the server first so retries and partially completed saves converge to the chosen set.
     suspend fun saveFavorites(favorites: Set<ProfileFavorite>) =
         favoritesMutex.withLock {
-            val current = profile().favorites.toSet()
+            val current = fetchProfile().favorites.toSet()
             for (favorite in current - favorites) {
                 val response =
                     client

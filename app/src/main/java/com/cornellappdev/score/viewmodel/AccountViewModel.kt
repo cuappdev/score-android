@@ -98,7 +98,7 @@ constructor(
     }
 
     private suspend fun refresh() {
-        mutableProfile.value = accounts.profile()
+        mutableProfile.value = accounts.fetchProfile()
     }
 
     /**
