@@ -1,6 +1,5 @@
 package com.cornellappdev.score.screen
 
-import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -91,7 +90,6 @@ fun HomeScreen(
 }
 
 
-@OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun HomeContent(
     uiState: HomeUiState,
@@ -117,7 +115,6 @@ private fun HomeContent(
 }
 
 @Composable
-@OptIn(ExperimentalFoundationApi::class)
 private fun HomeLazyColumn(
     uiState: HomeUiState,
     onFilterSelected: (GameFilter) -> Unit,
