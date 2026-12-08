@@ -123,7 +123,7 @@ constructor(
 }
 
 private fun <T : Operation.Data> ApolloResponse<T>.checked():
-    ApolloResponse<T> {
+        ApolloResponse<T> {
     exception?.let { throw it }
     check(errors.isNullOrEmpty()) { "Account request failed" }
     check(data != null) { "Missing account response" }
@@ -146,7 +146,7 @@ private val Sport.backendName: String
 private fun sportFromBackend(name: String): Sport? =
     Sport.entries.find {
         it.backendName.equals(name.trim(), ignoreCase = true) ||
-            it.displayName.equals(name.trim(), ignoreCase = true)
+                it.displayName.equals(name.trim(), ignoreCase = true)
     }
 
 private fun AccountHighlight.toHighlight(): HighlightData.Video? {
