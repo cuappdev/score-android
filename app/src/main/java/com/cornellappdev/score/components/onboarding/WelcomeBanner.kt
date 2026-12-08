@@ -18,14 +18,18 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.cornellappdev.score.R
 import com.cornellappdev.score.theme.GradientDarkRed
 import com.cornellappdev.score.theme.GradientLightRed
 import com.cornellappdev.score.theme.Style.heading2
-import com.cornellappdev.score.util.welcomeBannerText
 
 @Composable
 fun WelcomeBanner(
@@ -59,6 +63,17 @@ fun WelcomeBanner(
     }
 }
 
+private fun welcomeBannerText(greeting: String, name: String?): AnnotatedString = buildAnnotatedString {
+    append(greeting)
+    if (name.isNullOrBlank()) {
+        append("!")
+    } else {
+        append(" ")
+        withStyle(SpanStyle(fontWeight = FontWeight.Bold)) {
+            append("$name!")
+        }
+    }
+}
 
 @Preview
 @Composable
