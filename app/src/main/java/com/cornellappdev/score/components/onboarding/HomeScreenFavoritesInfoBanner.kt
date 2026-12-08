@@ -16,15 +16,13 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.cornellappdev.score.R
-import com.cornellappdev.score.theme.GradientDarkRed
-import com.cornellappdev.score.theme.GradientLightRed
+import com.cornellappdev.score.theme.GradientRed
 import com.cornellappdev.score.theme.Style.bodySemibold
 import com.cornellappdev.score.theme.Style.labelsMedium
 import com.cornellappdev.score.theme.Style.labelsNormal
@@ -34,12 +32,11 @@ fun HomeScreenFavoritesInfoBanner(
     toProfile: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val gradientRed = Brush.horizontalGradient(0f to GradientLightRed, 1000f to GradientDarkRed)
     Row(
         modifier = modifier
             .clip(shape = RoundedCornerShape(12.dp))
             .fillMaxWidth()
-            .background(gradientRed)
+            .background(GradientRed)
             .padding(16.dp),
         horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalAlignment = Alignment.CenterVertically
