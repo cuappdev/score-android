@@ -30,13 +30,9 @@ data class HomeUiState(
             return games.filter { game ->
                 val matchesGender = when (selectedFilter) {
                     GameFilter.ALL -> true
-                    GameFilter.FAVORITES -> if (favoriteSports.isNotEmpty()) {
-                        favoriteSports.any { favorite ->
-                            game.sport == favorite.sport.displayName &&
-                                    game.gender == favorite.gender.displayName
-                        }
-                    } else {
-                        true
+                    GameFilter.FAVORITES -> favoriteSports.isEmpty() || favoriteSports.any { favorite ->
+                        game.sport == favorite.sport.displayName &&
+                                game.gender == favorite.gender.displayName
                     }
 
                     else -> game.gender == selectedFilter.displayName
