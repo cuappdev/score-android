@@ -31,9 +31,7 @@ class InvalidSessionException : Exception()
 class ApolloAuthApi @Inject constructor(@Named("auth") private val client: ApolloClient) : AuthApi {
     override suspend fun login(idToken: String): AuthTokens {
         val response = client.mutation(LoginUserMutation(idToken)).execute()
-        if (response.errors?.any { it.message.removeSuffix(".") == "User not found" } == true) {
-            throw UserNotFoundException()
-        }
+        if (response.isUserNotFound()) throw UserNotFoundException()
         response.checkErrors()
         val result = response.data?.loginUser ?: error("Missing login response")
         return tokens(result.accessToken, result.refreshToken)
@@ -71,6 +69,8 @@ class ApolloAuthApi @Inject constructor(@Named("auth") private val client: Apoll
         val response = client.mutation(DeleteUserMutation())
             .httpHeaders(listOf(HttpHeader("Authorization", "Bearer $token")))
             .execute()
+        if (response.isUserNotFound()) throw UserNotFoundException()
+        if (response.isSessionRejected()) throw InvalidSessionException()
         response.checkErrors()
         check(response.data?.deleteUser?.success == true) { "Account deletion failed" }
     }
@@ -79,6 +79,9 @@ class ApolloAuthApi @Inject constructor(@Named("auth") private val client: Apoll
         require(!access.isNullOrBlank() && !refresh.isNullOrBlank()) { "Missing session tokens" }
         return AuthTokens(access, refresh)
     }
+
+    private fun ApolloResponse<*>.isUserNotFound(): Boolean =
+        errors.orEmpty().any { it.message.removeSuffix(".") == "User not found" }
 
     private fun ApolloResponse<*>.isSessionRejected(): Boolean {
         if ((exception as? ApolloHttpException)?.statusCode == 401) return true
