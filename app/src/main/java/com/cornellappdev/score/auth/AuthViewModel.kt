@@ -70,13 +70,12 @@ constructor(
     }
 
     fun signIn(activity: Activity) {
-        if (_signInState.value.busy) return
+        if (!tryMarkBusy()) return
         if (!activity.hasInternetConnection()) {
             _signInState.value = SignInState(error = R.string.auth_no_internet)
             return
         }
         viewModelScope.launch {
-            _signInState.value = SignInState(busy = true)
             try {
                 Log.i(TAG, "Google sign-in started")
                 val identity = googleSignInClient.signIn(activity)
@@ -140,8 +139,7 @@ constructor(
     }
 
     fun completeOnboardingStep(stage: OnboardingStage) {
-        if (_signInState.value.busy) return
-        _signInState.value = SignInState(busy = true)
+        if (!tryMarkBusy()) return
         viewModelScope.launch {
             try {
                 authRepository.completeOnboardingStep(stage)
@@ -154,6 +152,15 @@ constructor(
                 Log.e(TAG, "Could not save onboarding progress", error)
                 _signInState.value = SignInState(error = R.string.auth_onboarding_save_failed)
             }
+        }
+    }
+
+    /** Atomically claims the busy flag; returns false if another operation already holds it. */
+    private fun tryMarkBusy(): Boolean {
+        while (true) {
+            val current = _signInState.value
+            if (current.busy) return false
+            if (_signInState.compareAndSet(current, SignInState(busy = true))) return true
         }
     }
 
