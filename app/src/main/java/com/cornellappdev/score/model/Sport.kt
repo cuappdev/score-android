@@ -1,6 +1,7 @@
 package com.cornellappdev.score.model
 
 import androidx.annotation.DrawableRes
+import androidx.annotation.StringRes
 import com.cornellappdev.score.util.isValidSport
 import com.cornellappdev.score.R
 
@@ -208,9 +209,9 @@ enum class GenderDivision(
     )
 }
 
-enum class GameFilter(val displayName: String) {
-    FAVORITES("Favorites"),
-    ALL("All"),
-    MALE("Men's"),
-    FEMALE("Women's")
+enum class GameFilter(val displayName: String, @StringRes val labelRes: Int) {
+    FAVORITES("Favorites", R.string.filter_favorites),
+    ALL("All", R.string.all),
+    MALE("Men's", R.string.filter_mens),
+    FEMALE("Women's", R.string.filter_womens)
 }

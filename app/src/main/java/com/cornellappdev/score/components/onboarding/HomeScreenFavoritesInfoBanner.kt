@@ -84,7 +84,7 @@ private fun GoToProfileButton(
         )
         Image(
             painter = painterResource(id = R.drawable.ic_right_chevron),
-            contentDescription = "Right arrow",
+            contentDescription = stringResource(R.string.right_arrow),
             modifier = Modifier.size(20.dp)
         )
     }

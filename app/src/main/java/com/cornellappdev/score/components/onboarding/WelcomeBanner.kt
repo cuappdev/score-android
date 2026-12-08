@@ -17,6 +17,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -44,11 +45,11 @@ fun WelcomeBanner(
         Image(
             painter = painterResource(R.drawable.ic_speaker),
             colorFilter = ColorFilter.tint(Color.White),
-            contentDescription = "Score logo",
+            contentDescription = stringResource(R.string.score_logo),
             modifier = Modifier.size(50.dp)
         )
         Text(
-            text = welcomeBannerText(name),
+            text = welcomeBannerText(stringResource(R.string.welcome_to_score), name),
             modifier = Modifier.weight(1f),
             style = heading2,
             color = Color.White,

@@ -20,6 +20,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
@@ -70,7 +71,7 @@ fun HomeScreen(
             }
 
             is ApiResponse.Error -> {
-                ErrorState({ homeViewModel.onRefresh() }, "Oops! Schedules failed to load.")
+                ErrorState({ homeViewModel.onRefresh() }, stringResource(R.string.home_schedules_failed))
             }
 
             is ApiResponse.Success -> {
@@ -143,7 +144,7 @@ private fun HomeLazyColumn(
         }
         item {
             Text(
-                text = "Upcoming",
+                text = stringResource(R.string.home_upcoming),
                 style = heading1,
                 color = GrayPrimary,
                 modifier = Modifier
@@ -218,7 +219,7 @@ private fun HomeLazyColumn(
             item {
                 EmptyStateBox(
                     icon = R.drawable.ic_speaker_gray,
-                    title = "No games yet.",
+                    title = stringResource(R.string.home_no_games_yet),
                     modifier = Modifier
                         .padding(bottom = 24.dp),
                     height = 200.dp

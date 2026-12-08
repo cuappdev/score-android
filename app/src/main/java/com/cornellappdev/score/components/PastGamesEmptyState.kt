@@ -11,8 +11,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import com.cornellappdev.score.R
 import com.cornellappdev.score.theme.GrayMedium
 import com.cornellappdev.score.theme.GrayStroke
 import com.cornellappdev.score.theme.Style.bodySemibold
@@ -32,12 +34,12 @@ fun PastGamesEmptyState(
         verticalArrangement = Arrangement.spacedBy(4.dp)
     ) {
         Text(
-            text = "No Scores",
+            text = stringResource(R.string.past_games_no_scores),
             style = bodySemibold,
             color = GrayMedium
         )
         Text(
-            text = "Sport is out of season, check back soon!",
+            text = stringResource(R.string.past_games_out_of_season),
             style = labelsNormal,
             color = GrayMedium
         )

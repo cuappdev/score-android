@@ -14,8 +14,8 @@ fun AuthUser.toWelcomeName(): String? =
         ?.takeIf { it.isNotBlank() }
 
 
-fun welcomeBannerText(name: String?): AnnotatedString = buildAnnotatedString {
-    append("Welcome to Score")
+fun welcomeBannerText(greeting: String, name: String?): AnnotatedString = buildAnnotatedString {
+    append(greeting)
     if (name.isNullOrBlank()) {
         append("!")
     } else {

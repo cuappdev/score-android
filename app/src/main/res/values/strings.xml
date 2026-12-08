@@ -58,7 +58,18 @@
     <string name="auth_no_internet">Connect to the internet and try signing in again.</string>
     <string name="auth_error_title">Account</string>
     <string name="auth_no_google_account">No Google account is available for sign-in. Add your Cornell Google account to this device and try again.</string>
-<string name = "fav_info_banner_showing_all_sports">Showing all sports</string>
+    <string name="fav_info_banner_showing_all_sports">Showing all sports</string>
     <string name="fav_info_banner_select_fav_sports">Select your favorite sports to personalize your feed.</string>
-    <string name = "go_to_profile">Go To Profile</string>
+    <string name="go_to_profile">Go To Profile</string>
+    <string name="right_arrow">Right arrow</string>
+    <string name="score_logo">Score logo</string>
+    <string name="welcome_to_score">Welcome to Score</string>
+    <string name="past_games_no_scores">No Scores</string>
+    <string name="past_games_out_of_season">Sport is out of season, check back soon!</string>
+    <string name="home_schedules_failed">Oops! Schedules failed to load.</string>
+    <string name="home_upcoming">Upcoming</string>
+    <string name="home_no_games_yet">No games yet.</string>
+    <string name="filter_favorites">Favorites</string>
+    <string name="filter_mens">Men\'s</string>
+    <string name="filter_womens">Women\'s</string>
 </resources>
