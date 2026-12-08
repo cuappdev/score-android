@@ -57,14 +57,21 @@ class HomeViewModel @Inject constructor(
     HomeUiState(
         selectedFilter = GameFilter.FAVORITES,
         sportSelect = SportSelection.All,
-        selectionList = Sport.getHomeSportSelectionList(GameFilter.FAVORITES),
+        selectionList = Sport.getSportSelectionList(filter = GameFilter.FAVORITES),
         favoriteSports = preferencesRepository.getFavoriteSports(),
         loadedState = ApiResponse.Loading
     )
 ) {
     init {
         applyMutation {
-            copy(selectionList = selectionListFor(selectedFilter, favoriteSports, emptyList()))
+            copy(
+                selectionList = Sport.getSortedSportSelectionList(
+                    filter = selectedFilter,
+                    favorites = favoriteSports,
+                    games = emptyList(),
+                    newestFirst = false
+                )
+            )
         }
         scoreRepository.fetchGames()
         asyncCollect(scoreRepository.upcomingGamesFlow) { response ->
@@ -78,10 +85,11 @@ class HomeViewModel @Inject constructor(
                 }
                 copy(
                     loadedState = loadedState,
-                    selectionList = selectionListFor(
-                        selectedFilter,
-                        favoriteSports,
-                        (loadedState as? ApiResponse.Success)?.data.orEmpty()
+                    selectionList = Sport.getSortedSportSelectionList(
+                        filter = selectedFilter,
+                        favorites = favoriteSports,
+                        games = (loadedState as? ApiResponse.Success)?.data.orEmpty(),
+                        newestFirst = false
                     )
                 )
             }
@@ -97,10 +105,11 @@ class HomeViewModel @Inject constructor(
 
     fun onFilterSelected(filter: GameFilter) {
         applyMutation {
-            val newSelectionList = selectionListFor(
-                filter,
-                favoriteSports,
-                (loadedState as? ApiResponse.Success)?.data.orEmpty()
+            val newSelectionList = Sport.getSortedSportSelectionList(
+                filter = filter,
+                favorites = favoriteSports,
+                games = (loadedState as? ApiResponse.Success)?.data.orEmpty(),
+                newestFirst = false
             )
             copy(
                 selectedFilter = filter,
@@ -118,34 +127,5 @@ class HomeViewModel @Inject constructor(
 
     fun onSportSelected(sport: SportSelection) {
         applyMutation { copy(sportSelect = sport) }
-    }
-
-    private fun selectionListFor(
-        filter: GameFilter,
-        favorites: Set<ProfileFavorite>,
-        upcomingGames: List<GameCardData>
-    ): List<SportSelection> {
-        val nextGameDateBySport = upcomingGames
-            .groupBy { it.sport }
-            .mapValues { (_, games) -> games.mapNotNull { it.date }.minOrNull() }
-
-        val sports = if (filter == GameFilter.FAVORITES) {
-            listOf(SportSelection.All) +
-                    favorites.map { SportSelection.SportSelect(it.sport) }.distinct()
-        } else {
-            Sport.getHomeSportSelectionList(filter)
-        }
-
-        return sports.sortedWith(
-            compareBy<SportSelection> { if (it is SportSelection.All) 0 else 1 }
-                .thenBy { selection ->
-                    (selection as? SportSelection.SportSelect)
-                        ?.sport
-                        ?.displayName
-                        ?.let(nextGameDateBySport::get)
-                        ?: LocalDate.MAX
-                }
-                .thenBy { (it as? SportSelection.SportSelect)?.sport?.displayName.orEmpty() }
-        )
     }
 }

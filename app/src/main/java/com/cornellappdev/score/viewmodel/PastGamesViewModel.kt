@@ -65,7 +65,7 @@ class PastGamesViewModel @Inject constructor(
     PastGamesUiState(
         selectedFilter = GameFilter.FAVORITES,
         sportSelect = SportSelection.All,
-        selectionList = Sport.getHomeSportSelectionList(GameFilter.FAVORITES),
+        selectionList = Sport.getSportSelectionList(filter = GameFilter.FAVORITES),
         favoriteSports = preferencesRepository.getFavoriteSports(),
         loadedState = ApiResponse.Loading
     )
@@ -83,7 +83,12 @@ class PastGamesViewModel @Inject constructor(
                 val pastGames = (loadedState as? ApiResponse.Success)?.data.orEmpty()
                 copy(
                     loadedState = loadedState,
-                    selectionList = selectionListFor(selectedFilter, favoriteSports, pastGames)
+                    selectionList = Sport.getSortedSportSelectionList(
+                        filter = selectedFilter,
+                        favorites = favoriteSports,
+                        games = pastGames,
+                        newestFirst = true
+                    )
                 )
             }
         }
@@ -91,10 +96,11 @@ class PastGamesViewModel @Inject constructor(
 
     fun onFilterSelected(filter: GameFilter) {
         applyMutation {
-            val newSelectionList = selectionListFor(
-                filter,
-                favoriteSports,
-                (loadedState as? ApiResponse.Success)?.data.orEmpty()
+            val newSelectionList = Sport.getSortedSportSelectionList(
+                filter = filter,
+                favorites = favoriteSports,
+                games = (loadedState as? ApiResponse.Success)?.data.orEmpty(),
+                newestFirst = true
             )
             copy(
                 selectedFilter = filter,
@@ -122,34 +128,5 @@ class PastGamesViewModel @Inject constructor(
         applyMutation { copy(loadedState = ApiResponse.Loading) }
 
         scoreRepository.fetchGames()
-    }
-
-    private fun selectionListFor(
-        filter: GameFilter,
-        favoriteSports: Set<ProfileFavorite>,
-        pastGames: List<GameCardData>
-    ): List<SportSelection> {
-        val mostRecentGameBySport = pastGames
-            .groupBy { it.sport }
-            .mapValues { (_, games) -> games.mapNotNull { it.date }.maxOrNull() }
-
-        val sports = if (filter == GameFilter.FAVORITES) {
-            listOf(SportSelection.All) +
-                    favoriteSports.map { SportSelection.SportSelect(it.sport) }.distinct()
-        } else {
-            Sport.getHomeSportSelectionList(filter)
-        }
-
-        return sports.sortedWith(
-            compareBy<SportSelection> { if (it is SportSelection.All) 0 else 1 }
-                .thenByDescending { selection ->
-                    (selection as? SportSelection.SportSelect)
-                        ?.sport
-                        ?.displayName
-                        ?.let(mostRecentGameBySport::get)
-                        ?: LocalDate.MIN
-                }
-                .thenBy { (it as? SportSelection.SportSelect)?.sport?.displayName.orEmpty() }
-        )
     }
 }
