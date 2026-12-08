@@ -13,7 +13,6 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -26,7 +25,6 @@ import androidx.compose.ui.graphics.shadow.Shadow
 import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
-import androidx.navigation.NavController
 import androidx.navigation.NavDestination.Companion.hasRoute
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
@@ -50,14 +48,10 @@ fun RootNavigation(
     val navBackStackEntry = navController.currentBackStackEntryAsState().value
     var welcomeBannerDismissed by rememberSaveable(isLoggedIn) { mutableStateOf(false) }
 
-    DisposableEffect(navController, isLoggedIn) {
-        val listener = NavController.OnDestinationChangedListener { _, destination, _ ->
-            if (isLoggedIn && !destination.hasRoute<ScoreScreens.Home>()) {
-                welcomeBannerDismissed = true
-            }
+    LaunchedEffect(navBackStackEntry?.destination, isLoggedIn) {
+        if (isLoggedIn && navBackStackEntry?.destination?.hasRoute<ScoreScreens.Home>() == false) {
+            welcomeBannerDismissed = true
         }
-        navController.addOnDestinationChangedListener(listener)
-        onDispose { navController.removeOnDestinationChangedListener(listener) }
     }
 
     val transition = rememberInfiniteTransition()
