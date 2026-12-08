@@ -1,5 +1,6 @@
 package com.cornellappdev.score.model
 
+import com.apollographql.apollo.ApolloCall
 import com.apollographql.apollo.ApolloClient
 import com.apollographql.apollo.api.ApolloResponse
 import com.apollographql.apollo.api.Operation
@@ -29,8 +30,7 @@ constructor(
     private val favoritesMutex = Mutex()
 
     suspend fun fetchProfile(): ProfileData {
-        val result = client.query(AccountProfileQuery()).httpHeaders(headers()).execute().checked()
-        val data = checkNotNull(result.data)
+        val data = client.query(AccountProfileQuery()).executeAuthorized()
         val favorites =
             data.me.favoriteTeams.filterNotNull().mapNotNull {
                 val sport = sportFromBackend(it.sport) ?: return@mapNotNull null
@@ -59,7 +59,7 @@ constructor(
         favoritesMutex.withLock {
             val current = fetchProfile().favorites.toSet()
             for (favorite in current - favorites) {
-                val response =
+                val removed =
                     client
                         .mutation(
                             RemoveFavoriteTeamMutation(
@@ -67,13 +67,11 @@ constructor(
                                 favorite.sport.backendName,
                             )
                         )
-                        .httpHeaders(headers())
-                        .execute()
-                        .checked()
-                check(response.data?.removeFavoriteTeam?.success == true)
+                        .executeAuthorized()
+                check(removed.removeFavoriteTeam?.success == true)
             }
             for (favorite in favorites - current) {
-                val response =
+                val added =
                     client
                         .mutation(
                             AddFavoriteTeamMutation(
@@ -81,10 +79,8 @@ constructor(
                                 favorite.sport.backendName,
                             )
                         )
-                        .httpHeaders(headers())
-                        .execute()
-                        .checked()
-                check(response.data?.addFavoriteTeam?.success == true)
+                        .executeAuthorized()
+                check(added.addFavoriteTeam?.success == true)
             }
             preferences.saveFavoriteSports(favorites)
         }
@@ -94,24 +90,22 @@ constructor(
             if (bookmarked) {
                 client
                     .mutation(AddBookmarkedHighlightMutation(id))
-                    .httpHeaders(headers())
-                    .execute()
-                    .checked()
-                    .data
-                    ?.addBookmarkedHighlight
+                    .executeAuthorized()
+                    .addBookmarkedHighlight
                     ?.success
             } else {
                 client
                     .mutation(RemoveBookmarkedHighlightMutation(id))
-                    .httpHeaders(headers())
-                    .execute()
-                    .checked()
-                    .data
-                    ?.removeBookmarkedHighlight
+                    .executeAuthorized()
+                    .removeBookmarkedHighlight
                     ?.success
             }
         check(success == true)
     }
+
+    /** Executes this call with the account's access token and returns its checked data. */
+    private suspend fun <D : Operation.Data> ApolloCall<D>.executeAuthorized(): D =
+        httpHeaders(headers()).execute().checkedData()
 
     private suspend fun headers() =
         listOf(
@@ -122,12 +116,10 @@ constructor(
         )
 }
 
-private fun <T : Operation.Data> ApolloResponse<T>.checked():
-        ApolloResponse<T> {
+private fun <T : Operation.Data> ApolloResponse<T>.checkedData(): T {
     exception?.let { throw it }
     check(errors.isNullOrEmpty()) { "Account request failed" }
-    check(data != null) { "Missing account response" }
-    return this
+    return checkNotNull(data) { "Missing account response" }
 }
 
 private val ProfileFavorite.backendGender: String
