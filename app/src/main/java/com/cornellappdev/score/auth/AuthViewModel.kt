@@ -19,6 +19,15 @@ import kotlinx.coroutines.launch
 
 data class SignInState(val busy: Boolean = false, val error: Int? = null)
 
+/** Atomically claims the busy flag; returns false if another operation already holds it. */
+fun MutableStateFlow<SignInState>.tryMarkBusy(): Boolean {
+    while (true) {
+        val current = value
+        if (current.busy) return false
+        if (compareAndSet(current, SignInState(busy = true))) return true
+    }
+}
+
 data class OnboardingState(val welcomeCompleted: Boolean, val profileSetupCompleted: Boolean)
 
 @HiltViewModel
@@ -70,7 +79,7 @@ constructor(
     }
 
     fun signIn(activity: Activity) {
-        if (!tryMarkBusy()) return
+        if (!_signInState.tryMarkBusy()) return
         if (!activity.hasInternetConnection()) {
             _signInState.value = SignInState(error = R.string.auth_no_internet)
             return
@@ -139,7 +148,7 @@ constructor(
     }
 
     fun completeOnboardingStep(stage: OnboardingStage) {
-        if (!tryMarkBusy()) return
+        if (!_signInState.tryMarkBusy()) return
         viewModelScope.launch {
             try {
                 authRepository.completeOnboardingStep(stage)
@@ -152,15 +161,6 @@ constructor(
                 Log.e(TAG, "Could not save onboarding progress", error)
                 _signInState.value = SignInState(error = R.string.auth_onboarding_save_failed)
             }
-        }
-    }
-
-    /** Atomically claims the busy flag; returns false if another operation already holds it. */
-    private fun tryMarkBusy(): Boolean {
-        while (true) {
-            val current = _signInState.value
-            if (current.busy) return false
-            if (_signInState.compareAndSet(current, SignInState(busy = true))) return true
         }
     }
 
