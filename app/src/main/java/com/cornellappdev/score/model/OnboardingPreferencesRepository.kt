@@ -64,7 +64,6 @@ class OnboardingPreferencesRepository @Inject constructor(
     fun clearAccountPreferences() {
         preferences.edit {
             remove(KEY_ONBOARDING_FAVORITE_SPORTS)
-            remove("favorite_sports")
             remove(KEY_ONBOARDING_PROFILE_PICTURE)
         }
     }
