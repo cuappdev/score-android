@@ -1,8 +1,10 @@
 package com.cornellappdev.score.model
 
 import androidx.annotation.DrawableRes
+import androidx.annotation.StringRes
 import com.cornellappdev.score.util.isValidSport
 import com.cornellappdev.score.R
+import java.time.LocalDate
 
 enum class Sport(
     val displayName: String,
@@ -178,6 +180,53 @@ enum class Sport(
 
             return listOf(SportSelection.All) + filteredSports.map { SportSelection.SportSelect(it) }
         }
+        fun getSportSelectionList(filter: GameFilter): List<SportSelection> =
+            getSportSelectionList(
+                when (filter) {
+                    GameFilter.MALE -> GenderDivision.MALE
+                    GameFilter.FEMALE -> GenderDivision.FEMALE
+                    GameFilter.ALL, GameFilter.FAVORITES -> GenderDivision.ALL
+                }
+            )
+
+        /**
+         * Sport selections for [filter], with "All" first and the rest ordered by each sport's game
+         * date in [games]: soonest first, or most recent first when [newestFirst] is true. Sports
+         * with no games go last, then ties are broken alphabetically.
+         */
+        fun getSortedSportSelectionList(
+            filter: GameFilter,
+            favorites: Set<ProfileFavorite>,
+            games: List<GameCardData>,
+            newestFirst: Boolean,
+        ): List<SportSelection> {
+            val sports = if (filter == GameFilter.FAVORITES) {
+                listOf(SportSelection.All) +
+                        favorites.map { SportSelection.SportSelect(it.sport) }.distinct()
+            } else {
+                getSportSelectionList(filter = filter)
+            }
+
+            val gameDateBySport = games
+                .groupBy { it.sport }
+                .mapValues { (_, sportGames) ->
+                    val dates = sportGames.mapNotNull { it.date }
+                    if (newestFirst) dates.maxOrNull() else dates.minOrNull()
+                }
+            val dateOrder: Comparator<LocalDate> =
+                if (newestFirst) reverseOrder() else naturalOrder()
+
+            return sports.sortedWith(
+                compareBy<SportSelection> { it !is SportSelection.All }
+                    .thenBy(nullsLast(dateOrder)) { selection ->
+                        (selection as? SportSelection.SportSelect)
+                            ?.sport
+                            ?.displayName
+                            ?.let(gameDateBySport::get)
+                    }
+                    .thenBy { (it as? SportSelection.SportSelect)?.sport?.displayName.orEmpty() }
+            )
+        }
     }
 }
 
@@ -198,4 +247,11 @@ enum class GenderDivision(
     ALL(
         "All"
     )
+}
+
+enum class GameFilter(val displayName: String, @StringRes val labelRes: Int) {
+    FAVORITES("Favorites", R.string.filter_favorites),
+    ALL("All", R.string.all),
+    MALE("Men's", R.string.filter_mens),
+    FEMALE("Women's", R.string.filter_womens)
 }
