@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -15,8 +16,10 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.cornellappdev.score.auth.AuthState
 import com.cornellappdev.score.auth.AuthStatusOverlay
 import com.cornellappdev.score.auth.AuthViewModel
+import com.cornellappdev.score.auth.OnboardingStage
 import com.cornellappdev.score.auth.toWelcomeName
 import com.cornellappdev.score.nav.root.RootNavigation
+import com.cornellappdev.score.screen.OnboardingScreen
 import com.cornellappdev.score.screen.OnboardingSequence
 import com.cornellappdev.score.theme.CrimsonPrimary
 
@@ -26,14 +29,9 @@ fun ScoreApp(modifier: Modifier = Modifier, authViewModel: AuthViewModel = hiltV
     val signInState by authViewModel.signInState.collectAsStateWithLifecycle()
     val onboardingState by authViewModel.onboardingState.collectAsStateWithLifecycle()
     val activity = checkNotNull(LocalActivity.current)
-    val signedInUser = (authState as? AuthState.SignedIn)?.user
-    val signedIn = signedInUser != null
-    val showMainApp =
-        if (signedIn) {
-            onboardingState.profileSetupCompleted
-        } else {
-            onboardingState.welcomeCompleted
-        }
+    val signedInState = authState as? AuthState.SignedIn
+    val signedInUser = signedInState?.user
+    val signedIn = signedInState != null
 
     Box(modifier.fillMaxSize().background(Color.White)) {
         when {
@@ -41,16 +39,29 @@ fun ScoreApp(modifier: Modifier = Modifier, authViewModel: AuthViewModel = hiltV
                 Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                     CircularProgressIndicator(color = CrimsonPrimary)
                 }
-            showMainApp -> RootNavigation(
-                welcomeName = signedInUser?.toWelcomeName(),
-                isLoggedIn = signedIn,
-            )
+            signedInState != null && signedInState.onboardingStage != OnboardingStage.COMPLETE ->
+                key(signedInState.user.id) {
+                    OnboardingSequence(
+                        stage = signedInState.onboardingStage,
+                        displayName = signedInState.user.name,
+                        onProfileComplete = {
+                            authViewModel.completeOnboardingStep(OnboardingStage.PROFILE)
+                        },
+                        onOnboardingComplete = {
+                            authViewModel.completeOnboardingStep(OnboardingStage.SPORTS)
+                        },
+                    )
+                }
+            signedIn || onboardingState.welcomeCompleted ->
+                RootNavigation(
+                    welcomeName = signedInUser?.toWelcomeName(),
+                    isLoggedIn = signedIn,
+                )
             else ->
-                OnboardingSequence(
-                    signedIn = signedIn,
-                    onSignIn = { authViewModel.signIn(activity) },
-                    onSkipSignIn = authViewModel::skipSignIn,
-                    onOnboardingComplete = authViewModel::completeOnboarding,
+                OnboardingScreen(
+                    onSignUp = { authViewModel.signIn(activity) },
+                    onLogIn = { authViewModel.signIn(activity) },
+                    onLater = authViewModel::skipSignIn,
                 )
         }
         AuthStatusOverlay(signInState, authViewModel::dismissError)

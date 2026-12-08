@@ -95,7 +95,13 @@ fun RootNavigation(
                 color = Color.White,
                 shape = RoundedCornerShape(topStart = 12.dp, topEnd = 12.dp)
             ) {
-                ScoreNavigationBar({ navController.navigate(it) }, navBackStackEntry)
+                ScoreNavigationBar({ screen ->
+                    navController.navigate(screen) {
+                        popUpTo(ScoreScreens.Home) { saveState = true }
+                        launchSingleTop = true
+                        restoreState = true
+                    }
+                }, navBackStackEntry)
             }
         },
         containerColor = White
@@ -139,6 +145,9 @@ sealed class ScoreScreens {
     data class HighlightsSearchScreen(
         val subScreenType: HighlightsSubScreenType
     ) : ScoreScreens()
+
+    @Serializable
+    data object ProfileScreen : ScoreScreens()
 }
 
 data class NavItem(
@@ -166,5 +175,11 @@ val tabs = listOf(
         unselectedIcon = R.drawable.ic_scores,
         selectedIcon = R.drawable.ic_scores_filled,
         screen = ScoreScreens.ScoresScreen,
+    ),
+    NavItem(
+        label = "Profile",
+        unselectedIcon = R.drawable.profile_person,
+        selectedIcon = R.drawable.profile_person,
+        screen = ScoreScreens.ProfileScreen,
     ),
 )

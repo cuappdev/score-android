@@ -29,7 +29,11 @@ fun ScoreNavigationBar(
         containerColor = Color.Transparent
     ) {
         tabs.forEach { item ->
-            val isSelected = navBackStackEntry?.destination?.hasRoute(item.screen::class) == true
+            val destination = navBackStackEntry?.destination
+            val isSelected = destination?.hasRoute(item.screen::class) == true ||
+                (item.screen == ScoreScreens.HighlightsScreen &&
+                    (destination?.hasRoute<ScoreScreens.HighlightsSubScreen>() == true ||
+                        destination?.hasRoute<ScoreScreens.HighlightsSearchScreen>() == true))
 
             NavigationBarItem(
                 selected = isSelected,
@@ -41,7 +45,9 @@ fun ScoreNavigationBar(
                     Icon(
                         painter = painterResource(id = if (isSelected) item.selectedIcon else item.unselectedIcon),
                         contentDescription = null,
-                        tint = Color.Unspecified
+                        tint = if (item.screen == ScoreScreens.ProfileScreen) {
+                            if (isSelected) CrimsonPrimary else GrayPrimary
+                        } else Color.Unspecified
                     )
                 },
                 label = {

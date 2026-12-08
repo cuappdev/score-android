@@ -53,13 +53,18 @@ constructor(private val authApi: AuthApi, private val sessionStorage: SessionSto
     suspend fun signIn(identity: GoogleIdentity) =
         mutex.withLock {
             require(identity.user.email.endsWith("@cornell.edu", ignoreCase = true))
+            var onboardingStage = OnboardingStage.COMPLETE
             val tokens =
                 try {
                     authApi.login(identity.firebaseIdToken)
                 } catch (_: UserNotFoundException) {
-                    authApi.signup(identity.firebaseIdToken)
+                    val signupTokens = authApi.signup(identity.firebaseIdToken)
+                    onboardingStage = OnboardingStage.PROFILE
+                    signupTokens
                 }
-            saveSession(AuthSession(identity.user, tokens.accessToken, tokens.refreshToken))
+            saveSession(
+                AuthSession(identity.user, tokens.accessToken, tokens.refreshToken, onboardingStage)
+            )
             hasRestoredSession = true
         }
 
@@ -80,6 +85,19 @@ constructor(private val authApi: AuthApi, private val sessionStorage: SessionSto
                 clearSession()
                 null
             }
+        }
+
+    suspend fun completeOnboardingStep(expectedStage: OnboardingStage) =
+        mutex.withLock {
+            val current = checkNotNull(session)
+            check(current.onboardingStage == expectedStage)
+            val nextStage =
+                when (expectedStage) {
+                    OnboardingStage.PROFILE -> OnboardingStage.SPORTS
+                    OnboardingStage.SPORTS -> OnboardingStage.COMPLETE
+                    OnboardingStage.COMPLETE -> error("Onboarding is already complete")
+                }
+            saveSession(current.copy(onboardingStage = nextStage))
         }
 
     suspend fun signOut() {
@@ -119,7 +137,8 @@ constructor(private val authApi: AuthApi, private val sessionStorage: SessionSto
     }
 
     private fun publishState() {
-        _authState.value = session?.let { AuthState.SignedIn(it.user) } ?: AuthState.SignedOut
+        _authState.value =
+            session?.let { AuthState.SignedIn(it.user, it.onboardingStage) } ?: AuthState.SignedOut
     }
 
     private companion object {
