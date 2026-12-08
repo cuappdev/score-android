@@ -27,7 +27,8 @@ import com.cornellappdev.score.components.ScorePreview
 import com.cornellappdev.score.model.HighlightData
 import com.cornellappdev.score.theme.Style.bodyNormal
 import com.cornellappdev.score.theme.Style.heading2
-import com.cornellappdev.score.util.highlightsList
+import com.cornellappdev.score.util.sampleArticleHighlightData
+import com.cornellappdev.score.util.sampleVideoHighlightData
 
 @Composable
 fun HighlightsCardRow(
@@ -102,9 +103,15 @@ fun HighlightsCardRow(
 private fun HighlightsCardRowPreview() {
     ScorePreview {
         HighlightsCardRow(
-            highlightsList = highlightsList,
+            highlightsList = listOf(
+                HighlightData.Video(sampleVideoHighlightData.copy(id = "bookmarked")),
+                HighlightData.Video(sampleVideoHighlightData.copy(id = "not-bookmarked")),
+                HighlightData.Article(sampleArticleHighlightData),
+            ),
             rowHeader = "Today",
-            toSubScreen = {}
+            toSubScreen = {},
+            bookmarkedIds = setOf("bookmarked"),
+            onToggleBookmark = {}
         )
     }
 }
