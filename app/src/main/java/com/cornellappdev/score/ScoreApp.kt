@@ -15,10 +15,10 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.cornellappdev.score.auth.AuthState
 import com.cornellappdev.score.auth.AuthStatusOverlay
 import com.cornellappdev.score.auth.AuthViewModel
+import com.cornellappdev.score.auth.toWelcomeName
 import com.cornellappdev.score.nav.root.RootNavigation
 import com.cornellappdev.score.screen.OnboardingSequence
 import com.cornellappdev.score.theme.CrimsonPrimary
-import com.cornellappdev.score.util.toWelcomeName
 
 @Composable
 fun ScoreApp(modifier: Modifier = Modifier, authViewModel: AuthViewModel = hiltViewModel()) {
