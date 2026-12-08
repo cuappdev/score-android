@@ -139,6 +139,24 @@ constructor(
         }
     }
 
+    fun completeOnboardingStep(stage: OnboardingStage) {
+        if (_signInState.value.busy) return
+        _signInState.value = SignInState(busy = true)
+        viewModelScope.launch {
+            try {
+                authRepository.completeOnboardingStep(stage)
+                if (stage == OnboardingStage.SPORTS) completeOnboarding()
+                _signInState.value = SignInState()
+            } catch (error: CancellationException) {
+                _signInState.value = SignInState()
+                throw error
+            } catch (error: Exception) {
+                Log.e(TAG, "Could not save onboarding progress", error)
+                _signInState.value = SignInState(error = R.string.auth_onboarding_save_failed)
+            }
+        }
+    }
+
     private fun Activity.hasInternetConnection(): Boolean {
         val connectivity = getSystemService(ConnectivityManager::class.java)
         return connectivity

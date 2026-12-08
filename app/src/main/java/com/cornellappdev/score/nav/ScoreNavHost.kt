@@ -5,11 +5,15 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.viewmodel.compose.LocalViewModelStoreOwner
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.toRoute
+import com.cornellappdev.score.model.ProfileData
+import com.cornellappdev.score.screen.ProfileScreen
+import com.cornellappdev.score.viewmodel.OnboardingSequenceViewModel
 import com.cornellappdev.score.model.ScoreEvent
 import com.cornellappdev.score.nav.root.ScoreScreens
 import com.cornellappdev.score.nav.root.ScoreScreens.Home
@@ -49,7 +53,9 @@ fun ScoreNavHost(
                     navigateToGameDetails = {
                         navController.navigate(ScoreScreens.GameDetailsPage(it))
                     },
-                    navigateToProfile = {}
+                    navigateToProfile = {
+                        navController.navigate(ScoreScreens.ProfileScreen) { launchSingleTop = true }
+                    }
                 )
             }
         }
@@ -59,7 +65,9 @@ fun ScoreNavHost(
                     navigateToGameDetails = {
                         navController.navigate(ScoreScreens.GameDetailsPage(it))
                     },
-                    navigateToProfile = {}
+                    navigateToProfile = {
+                        navController.navigate(ScoreScreens.ProfileScreen) { launchSingleTop = true }
+                    }
                 )
             }
         }
@@ -131,6 +139,28 @@ fun ScoreNavHost(
                 )
             }
         }
+
+        composable<ScoreScreens.ProfileScreen> {
+            ProfileRoute(displayName = welcomeName)
+        }
     }
 }
 
+
+@Composable
+private fun ProfileRoute(
+    displayName: String?,
+    viewModel: OnboardingSequenceViewModel = hiltViewModel()
+) {
+    ProfileScreen(
+        data = ProfileData(
+            name = displayName?.takeIf { it.isNotBlank() } ?: "Guest",
+            favorites = viewModel.getFavoriteSports(),
+            bookmarks = emptyList()
+        ),
+        initialPicture = viewModel.getProfilePicture(),
+        onPictureSelected = { viewModel.saveProfilePicture(it.name) },
+        onFavoritesChanged = { viewModel.saveFavoriteSports(it.toSet()) },
+        showBottomBar = false
+    )
+}
