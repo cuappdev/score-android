@@ -17,6 +17,14 @@ sealed interface AuthState {
 
 @Serializable data class AuthUser(val id: String, val name: String, val email: String)
 
+private val WHITESPACE = Regex("\\s+")
+
+fun AuthUser.toWelcomeName(): String? =
+    name.trim()
+        .split(WHITESPACE)
+        .firstOrNull()
+        ?.takeIf { it.isNotBlank() }
+
 @Serializable
 data class AuthSession(val user: AuthUser, val accessToken: String, val refreshToken: String)
 

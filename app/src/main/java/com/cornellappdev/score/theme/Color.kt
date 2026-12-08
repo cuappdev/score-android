@@ -1,5 +1,6 @@
 package com.cornellappdev.score.theme
 
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 
 val GrayPrimary = Color(0xFF333333)
@@ -11,6 +12,9 @@ val GrayStroke = Color(0xFFEAEAEA)
 val GreenAccent = Color(0xFF247211)
 val RedAccent = Color(0xFFC41616)
 val GreenLight = Color(0xFF88D598)
+val GradientLightRed = Color(0xFFBC2811)
+val GradientDarkRed = Color(0xFF62180C)
+val GradientRed = Brush.horizontalGradient(0f to GradientLightRed, 1000f to GradientDarkRed)
 val GreenBackground = Color(0xFFF6FFF3)
 val BlueLight = Color(0XFF5AA8D5)
 val CrimsonPrimary = Color(0xFFA5210D)
