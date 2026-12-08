@@ -147,3 +147,20 @@ private fun PreviewSportSelectorHeader() = ScorePreview {
         showFavoritesInfoBanner = true
     )
 }
+
+@Preview
+@Composable
+private fun PreviewSportSelectorHeaderNoInfoBanner() = ScorePreview {
+    var selectedOption by remember { mutableStateOf(GameFilter.ALL) }
+    var selectedSport: SportSelection by remember { mutableStateOf(SportSelection.All) }
+
+    SportSelectorHeader(
+        sports = sportSelectionList,
+        selectedFilter = selectedOption,
+        selectedSport = selectedSport,
+        onFilterSelected = { selectedOption = it },
+        onSportSelected = { selectedSport = it },
+        toProfile = {},
+        showFavoritesInfoBanner = false
+    )
+}
