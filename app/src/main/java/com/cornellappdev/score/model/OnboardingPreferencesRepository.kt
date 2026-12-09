@@ -6,15 +6,19 @@ import dagger.hilt.android.qualifiers.ApplicationContext
 import javax.inject.Inject
 import javax.inject.Singleton
 import androidx.core.content.edit
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.asStateFlow
 
 @Singleton
-class OnboardingPreferencesRepository @Inject constructor(
-    @ApplicationContext context: Context
+class OnboardingPreferencesRepository internal constructor(
+    private val preferences: SharedPreferences
 ) {
-    private val preferences: SharedPreferences = context.getSharedPreferences(
-        PREFERENCES_NAME,
-        Context.MODE_PRIVATE
+    @Inject constructor(@ApplicationContext context: Context) : this(
+        context.getSharedPreferences(PREFERENCES_NAME, Context.MODE_PRIVATE)
     )
+
+    private val _favorites = MutableStateFlow(getFavoriteSports())
+    val favorites = _favorites.asStateFlow()
 
     fun isOnboardingCompleted(): Boolean =
         preferences.getBoolean(KEY_ONBOARDING_COMPLETED, false)
@@ -44,12 +48,15 @@ class OnboardingPreferencesRepository @Inject constructor(
         preferences.getStringSet(KEY_ONBOARDING_FAVORITE_SPORTS, emptySet())
             .orEmpty()
             .mapNotNull { ProfileFavorite.fromStorageKey(it) }
+            .filter { it.isSupported }
             .toSet()
 
     fun saveFavoriteSports(favorites: Set<ProfileFavorite>) {
+        val available = favorites.filter { it.isSupported }.toSet()
         preferences.edit {
-            putStringSet(KEY_ONBOARDING_FAVORITE_SPORTS, favorites.map { it.storageKey }.toSet())
+            putStringSet(KEY_ONBOARDING_FAVORITE_SPORTS, available.map { it.storageKey }.toSet())
         }
+        _favorites.value = available
     }
 
     fun getProfilePicture(): String? =
@@ -66,6 +73,7 @@ class OnboardingPreferencesRepository @Inject constructor(
             remove(KEY_ONBOARDING_FAVORITE_SPORTS)
             remove(KEY_ONBOARDING_PROFILE_PICTURE)
         }
+        _favorites.value = emptySet()
     }
 
     private companion object {

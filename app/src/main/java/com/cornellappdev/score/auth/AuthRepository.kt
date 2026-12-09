@@ -1,5 +1,6 @@
 package com.cornellappdev.score.auth
 
+import com.cornellappdev.score.model.OnboardingPreferencesRepository
 import javax.inject.Inject
 import javax.inject.Singleton
 import kotlin.time.Duration.Companion.milliseconds
@@ -15,7 +16,11 @@ import kotlinx.coroutines.withContext
 @Singleton
 class AuthRepository
 @Inject
-constructor(private val authApi: AuthApi, private val sessionStorage: SessionStorage) {
+constructor(
+    private val authApi: AuthApi,
+    private val sessionStorage: SessionStorage,
+    private val preferences: OnboardingPreferencesRepository,
+) {
     private val mutex = Mutex()
     private val _authState = MutableStateFlow<AuthState>(AuthState.Loading)
     val authState = _authState.asStateFlow()
@@ -168,6 +173,7 @@ constructor(private val authApi: AuthApi, private val sessionStorage: SessionSto
 
     private suspend fun clearSession() {
         sessionStorage.clear()
+        preferences.clearAccountPreferences()
         session = null
         hasRestoredSession = true
         publishState()

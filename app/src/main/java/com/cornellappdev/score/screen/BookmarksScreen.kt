@@ -65,7 +65,7 @@ private fun BookmarksScreenLayout(
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
             if (bookmarks.isEmpty()) {
-                item { Text(stringResource(R.string.profile_no_bookmarks)) }
+                item { EmptyBookmarks() }
             }
             items(bookmarks) { highlight ->
                 Column {

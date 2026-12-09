@@ -24,3 +24,9 @@ data class ProfileFavorite(val sport: Sport, val gender: GenderDivision) {
         }
     }
 }
+
+/** True if the user can favorite this team: the sport supports favorites and has this division. */
+val ProfileFavorite.isSupported: Boolean
+    get() = sport.canBeFavorited &&
+        gender in listOf(GenderDivision.MALE, GenderDivision.FEMALE) &&
+        (sport.gender == GenderDivision.ALL || sport.gender == gender)

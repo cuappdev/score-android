@@ -10,67 +10,74 @@ enum class Sport(
     val displayName: String,
     val gender: GenderDivision,
     @DrawableRes val emptyIcon: Int,
-    @DrawableRes val filledIcon: Int
+    @DrawableRes val filledIcon: Int,
+    /** Whether users can pick this sport's teams as favorites. */
+    val canBeFavorited: Boolean = false,
 ) {
     BASEBALL(
         displayName = "Baseball",
         gender = GenderDivision.MALE,
         emptyIcon = R.drawable.ic_baseball,
-        filledIcon = R.drawable.ic_baseball_filled
+        filledIcon = R.drawable.ic_baseball_filled,
+        canBeFavorited = true,
     ),
     BASKETBALL(
         displayName = "Basketball",
         gender = GenderDivision.ALL,
         emptyIcon = R.drawable.ic_basketball,
-        filledIcon = R.drawable.ic_basketball_filled
+        filledIcon = R.drawable.ic_basketball_filled,
+        canBeFavorited = true,
     ),
     CROSS_COUNTRY(
         displayName = "Cross Country",
         gender = GenderDivision.ALL,
         emptyIcon = R.drawable.ic_cross_country,
-        filledIcon = R.drawable.ic_cross_country_filled
+        filledIcon = R.drawable.ic_cross_country_filled,
     ),
     EQUESTRIAN(
         displayName = "Equestrian",
         gender = GenderDivision.FEMALE,
         emptyIcon = R.drawable.ic_equestrian,
-        filledIcon = R.drawable.ic_equestrian_filled
+        filledIcon = R.drawable.ic_equestrian_filled,
     ),
     FENCING(
         displayName = "Fencing",
         gender = GenderDivision.ALL,
         emptyIcon = R.drawable.ic_fencing,
-        filledIcon = R.drawable.ic_fencing_filled
+        filledIcon = R.drawable.ic_fencing_filled,
     ),
     FIELD_HOCKEY(
         displayName = "Field Hockey",
         gender = GenderDivision.FEMALE,
         emptyIcon = R.drawable.ic_field_hockey,
-        filledIcon = R.drawable.ic_field_hockey_filled
+        filledIcon = R.drawable.ic_field_hockey_filled,
+        canBeFavorited = true,
     ),
     GYMNASTICS(
         displayName = "Gymnastics",
         gender = GenderDivision.FEMALE,
         emptyIcon = R.drawable.ic_gymnastics,
-        filledIcon = R.drawable.ic_gymnastics_filled
+        filledIcon = R.drawable.ic_gymnastics_filled,
     ),
     FOOTBALL(
         displayName = "Football",
         gender = GenderDivision.MALE,
         emptyIcon = R.drawable.ic_football,
-        filledIcon = R.drawable.ic_football_filled
+        filledIcon = R.drawable.ic_football_filled,
+        canBeFavorited = true,
     ),
     GOLF(
         displayName = "Golf",
         gender = GenderDivision.MALE,
         emptyIcon = R.drawable.ic_golf,
-        filledIcon = R.drawable.ic_golf_filled
+        filledIcon = R.drawable.ic_golf_filled,
     ),
     ICE_HOCKEY(
         displayName = "Ice Hockey",
         gender = GenderDivision.ALL,
         emptyIcon = R.drawable.ic_ice_hockey,
-        filledIcon = R.drawable.ic_ice_hockey_filled
+        filledIcon = R.drawable.ic_ice_hockey_filled,
+        canBeFavorited = true,
     ),
 
     //TODO: awaiting polo icon from design
@@ -84,85 +91,87 @@ enum class Sport(
         displayName = "Rowing",
         gender = GenderDivision.FEMALE,
         emptyIcon = R.drawable.ic_rowing_lightweight,
-        filledIcon = R.drawable.ic_rowing_lightweight_filled
+        filledIcon = R.drawable.ic_rowing_lightweight_filled,
     ),
     LACROSSE(
         displayName = "Lacrosse",
         gender = GenderDivision.ALL,
         emptyIcon = R.drawable.ic_lacrosse,
-        filledIcon = R.drawable.ic_lacrosse_filled
+        filledIcon = R.drawable.ic_lacrosse_filled,
+        canBeFavorited = true,
     ),
     ROWING_HEAVYWEIGHT(
         displayName = "Heavyweight Rowing",
         gender = GenderDivision.MALE,
         emptyIcon = R.drawable.ic_rowing_heavyweight,
-        filledIcon = R.drawable.ic_rowing_heavyweight_filled
+        filledIcon = R.drawable.ic_rowing_heavyweight_filled,
     ),
     ROWING_LIGHTWEIGHT(
         displayName = "Lightweight Rowing",
         gender = GenderDivision.MALE,
         emptyIcon = R.drawable.ic_rowing_lightweight,
-        filledIcon = R.drawable.ic_rowing_lightweight_filled
+        filledIcon = R.drawable.ic_rowing_lightweight_filled,
     ),
     SAILING(
         displayName = "Sailing",
         gender = GenderDivision.ALL,
         emptyIcon = R.drawable.ic_sailing,
-        filledIcon = R.drawable.ic_sailing_filled
+        filledIcon = R.drawable.ic_sailing_filled,
     ),
     SOCCER(
         displayName = "Soccer",
         gender = GenderDivision.ALL,
         emptyIcon = R.drawable.ic_soccer,
-        filledIcon = R.drawable.ic_soccer_filled
+        filledIcon = R.drawable.ic_soccer_filled,
+        canBeFavorited = true,
     ),
     SOFTBALL(
         displayName = "Softball",
         gender = GenderDivision.FEMALE,
         emptyIcon = R.drawable.ic_softball,
-        filledIcon = R.drawable.ic_softball_filled
+        filledIcon = R.drawable.ic_softball_filled,
     ),
     SPRINT_FOOTBALL(
         displayName = "Sprint Football",
         gender = GenderDivision.MALE,
         emptyIcon = R.drawable.ic_sprint_football,
-        filledIcon = R.drawable.ic_sprint_football_filled
+        filledIcon = R.drawable.ic_sprint_football_filled,
     ),
     SQUASH(
         displayName = "Squash",
         gender = GenderDivision.ALL,
         emptyIcon = R.drawable.ic_squash,
-        filledIcon = R.drawable.ic_squash_filled
+        filledIcon = R.drawable.ic_squash_filled,
     ),
     SWIM_DIVE(
         displayName = "Swim Dive",
         gender = GenderDivision.ALL,
         emptyIcon = R.drawable.ic_swim_dive,
-        filledIcon = R.drawable.ic_swim_dive_filled
+        filledIcon = R.drawable.ic_swim_dive_filled,
     ),
     TENNIS(
         displayName = "Tennis",
         gender = GenderDivision.ALL,
         emptyIcon = R.drawable.ic_tennis,
-        filledIcon = R.drawable.ic_tennis_filled
+        filledIcon = R.drawable.ic_tennis_filled,
     ),
     TRACK_FIELD(
         displayName = "Track and Field",
         gender = GenderDivision.ALL,
         emptyIcon = R.drawable.ic_track_field,
-        filledIcon = R.drawable.ic_track_field_filled
+        filledIcon = R.drawable.ic_track_field_filled,
     ),
     VOLLEYBALL(
         displayName = "Volleyball",
         gender = GenderDivision.FEMALE,
         emptyIcon = R.drawable.ic_volleyball,
-        filledIcon = R.drawable.ic_volleyball_filled
+        filledIcon = R.drawable.ic_volleyball_filled,
     ),
     WRESTLING(
         displayName = "Wrestling",
         gender = GenderDivision.MALE,
         emptyIcon = R.drawable.ic_wrestling,
-        filledIcon = R.drawable.ic_wrestling_filled
+        filledIcon = R.drawable.ic_wrestling_filled,
     );
 
     companion object {
