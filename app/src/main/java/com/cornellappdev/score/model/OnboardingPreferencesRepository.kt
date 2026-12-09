@@ -17,8 +17,8 @@ class OnboardingPreferencesRepository internal constructor(
         context.getSharedPreferences(PREFERENCES_NAME, Context.MODE_PRIVATE)
     )
 
-    private val mutableFavorites = MutableStateFlow(getFavoriteSports())
-    val favorites = mutableFavorites.asStateFlow()
+    private val _favorites = MutableStateFlow(getFavoriteSports())
+    val favorites = _favorites.asStateFlow()
 
     fun isOnboardingCompleted(): Boolean =
         preferences.getBoolean(KEY_ONBOARDING_COMPLETED, false)
@@ -56,7 +56,7 @@ class OnboardingPreferencesRepository internal constructor(
         preferences.edit {
             putStringSet(KEY_ONBOARDING_FAVORITE_SPORTS, available.map { it.storageKey }.toSet())
         }
-        mutableFavorites.value = available
+        _favorites.value = available
     }
 
     fun getProfilePicture(): String? =
@@ -73,7 +73,7 @@ class OnboardingPreferencesRepository internal constructor(
             remove(KEY_ONBOARDING_FAVORITE_SPORTS)
             remove(KEY_ONBOARDING_PROFILE_PICTURE)
         }
-        mutableFavorites.value = emptySet()
+        _favorites.value = emptySet()
     }
 
     private companion object {
