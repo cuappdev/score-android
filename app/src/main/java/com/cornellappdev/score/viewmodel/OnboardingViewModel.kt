@@ -23,10 +23,10 @@ constructor(
     private val accounts: AccountRepository,
 ) :
     ViewModel() {
-    private val mutableStatus = MutableStateFlow(SignInState())
-    val status = mutableStatus.asStateFlow()
+    private val _status = MutableStateFlow(SignInState())
+    val status = _status.asStateFlow()
 
-    fun dismissError() { mutableStatus.value = mutableStatus.value.copy(error = null) }
+    fun dismissError() { _status.value = _status.value.copy(error = null) }
 
     fun getFavoriteSports(): List<ProfileFavorite> =
         onboardingPreferencesRepository.getFavoriteSports().toList()
@@ -41,18 +41,18 @@ constructor(
     }
 
     fun saveFavoriteSports(favorites: Set<ProfileFavorite>, onSaved: () -> Unit) {
-        if (mutableStatus.value.busy) return
-        mutableStatus.value = SignInState(busy = true)
+        if (_status.value.busy) return
+        _status.value = SignInState(busy = true)
         viewModelScope.launch {
             try {
                 accounts.saveFavorites(favorites)
-                mutableStatus.value = SignInState()
+                _status.value = SignInState()
                 onSaved()
             } catch (error: CancellationException) {
-                mutableStatus.value = SignInState()
+                _status.value = SignInState()
                 throw error
             } catch (_: Exception) {
-                mutableStatus.value = SignInState(error = R.string.account_request_failed)
+                _status.value = SignInState(error = R.string.account_request_failed)
             }
         }
     }

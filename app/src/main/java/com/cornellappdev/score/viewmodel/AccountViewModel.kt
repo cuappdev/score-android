@@ -33,18 +33,18 @@ constructor(
     private val google: GoogleSignInClient,
     private val preferences: OnboardingPreferencesRepository,
 ) : ViewModel() {
-    private val mutableProfile = MutableStateFlow(ProfileData("Guest", emptyList(), emptyList()))
-    val profile = mutableProfile.asStateFlow()
-    private val mutableStatus = MutableStateFlow(SignInState())
-    val status = mutableStatus.asStateFlow()
+    private val _profile = MutableStateFlow(ProfileData("Guest", emptyList(), emptyList()))
+    val profile = _profile.asStateFlow()
+    private val _status = MutableStateFlow(SignInState())
+    val status = _status.asStateFlow()
     val authState = auth.authState
 
     init {
         viewModelScope.launch {
             auth.authState.collectLatest { state ->
-                mutableProfile.value = ProfileData("Guest", emptyList(), emptyList())
+                _profile.value = ProfileData("Guest", emptyList(), emptyList())
                 if (state is AuthState.SignedIn) {
-                    mutableProfile.value = mutableProfile.value.copy(name = state.user.name)
+                    _profile.value = _profile.value.copy(name = state.user.name)
                 }
                 if (state == AuthState.SignedOut) preferences.clearAccountPreferences()
                 if (state is AuthState.SignedIn) refreshInBackground()
@@ -77,7 +77,7 @@ constructor(
 
     fun toggleBookmark(highlight: HighlightData) = runAction {
         val id = (highlight as? HighlightData.Video)?.data?.id ?: return@runAction
-        accounts.setBookmark(id, id !in mutableProfile.value.bookmarkedHighlightIds)
+        accounts.setBookmark(id, id !in _profile.value.bookmarkedHighlightIds)
         refresh()
     }
 
@@ -94,11 +94,11 @@ constructor(
     }
 
     fun dismissError() {
-        mutableStatus.value = mutableStatus.value.copy(error = null)
+        _status.value = _status.value.copy(error = null)
     }
 
     private suspend fun refresh() {
-        mutableProfile.value = accounts.fetchProfile()
+        _profile.value = accounts.fetchProfile()
     }
 
     /**
@@ -112,7 +112,7 @@ constructor(
             throw error
         } catch (error: Exception) {
             Log.e("AccountViewModel", "Account refresh failed", error)
-            mutableStatus.update {
+            _status.update {
                 if (it.busy) it else it.copy(error = R.string.account_request_failed)
             }
         }
@@ -123,17 +123,17 @@ constructor(
      * finishes, so a call made while another action holds the flag is dropped.
      */
     private fun runAction(action: suspend () -> Unit) {
-        if (!mutableStatus.tryMarkBusy()) return
+        if (!_status.tryMarkBusy()) return
         viewModelScope.launch {
             try {
                 action()
-                mutableStatus.value = SignInState()
+                _status.value = SignInState()
             } catch (error: CancellationException) {
-                mutableStatus.value = SignInState()
+                _status.value = SignInState()
                 throw error
             } catch (error: Exception) {
                 Log.e("AccountViewModel", "Account request failed", error)
-                mutableStatus.value = SignInState(error = R.string.account_request_failed)
+                _status.value = SignInState(error = R.string.account_request_failed)
             }
         }
     }
