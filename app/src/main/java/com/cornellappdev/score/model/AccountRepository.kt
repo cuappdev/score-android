@@ -6,6 +6,8 @@ import com.apollographql.apollo.api.ApolloResponse
 import com.apollographql.apollo.api.Operation
 import com.apollographql.apollo.api.http.HttpHeader
 import com.cornellappdev.score.auth.AuthRepository
+import com.cornellappdev.score.auth.InvalidSessionException
+import com.cornellappdev.score.auth.isSessionRejected
 import com.example.score.AccountProfileQuery
 import com.example.score.AddBookmarkedHighlightMutation
 import com.example.score.AddFavoriteTeamMutation
@@ -103,17 +105,19 @@ constructor(
         check(success == true)
     }
 
-    /** Executes this call with the account's access token and returns its checked data. */
-    private suspend fun <D : Operation.Data> ApolloCall<D>.executeAuthorized(): D =
-        httpHeaders(headers()).execute().checkedData()
-
-    private suspend fun headers() =
-        listOf(
-            HttpHeader(
-                "Authorization",
-                "Bearer ${checkNotNull(auth.getValidAccessToken()) { "Sign in to manage your account" }}",
-            )
-        )
+    /**
+     * Executes this call with the account's access token and returns its checked data. If the
+     * server rejects the token, the session is cleared so the user can sign in again.
+     */
+    private suspend fun <D : Operation.Data> ApolloCall<D>.executeAuthorized(): D {
+        val token = checkNotNull(auth.getValidAccessToken()) { "Sign in to manage your account" }
+        val response = httpHeaders(listOf(HttpHeader("Authorization", "Bearer $token"))).execute()
+        if (response.isSessionRejected()) {
+            auth.invalidateSession(token)
+            throw InvalidSessionException()
+        }
+        return response.checkedData()
+    }
 }
 
 private fun <T : Operation.Data> ApolloResponse<T>.checkedData(): T {

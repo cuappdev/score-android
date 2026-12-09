@@ -126,6 +126,17 @@ constructor(private val authApi: AuthApi, private val sessionStorage: SessionSto
         }
     }
 
+    /**
+     * Clears the session after the server rejected [rejectedToken]. Does nothing if the session
+     * has changed since, so a late failure can't sign out a refreshed or new session.
+     */
+    suspend fun invalidateSession(rejectedToken: String) =
+        mutex.withLock {
+            if (session?.accessToken == rejectedToken) {
+                withContext(NonCancellable) { clearSession() }
+            }
+        }
+
     suspend fun signOut() {
         val previous =
             mutex.withLock {

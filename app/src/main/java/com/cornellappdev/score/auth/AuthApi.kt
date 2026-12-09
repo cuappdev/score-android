@@ -28,6 +28,20 @@ class UserNotFoundException : Exception()
 
 class InvalidSessionException : Exception()
 
+/** True when the server rejected the bearer token, so the session can no longer be used. */
+internal fun ApolloResponse<*>.isSessionRejected(): Boolean {
+    return (exception as? ApolloHttpException)?.statusCode == 401 || errors.orEmpty().any {
+        it.extensions?.get("code") == "UNAUTHENTICATED" ||
+                it.message in
+                setOf(
+                    "Token has expired",
+                    "Token has been revoked",
+                    "Signature verification failed",
+                    "Not enough segments",
+                )
+    }
+}
+
 class ApolloAuthApi @Inject constructor(@Named("auth") private val client: ApolloClient) : AuthApi {
     override suspend fun login(idToken: String): AuthTokens {
         val response = client.mutation(LoginUserMutation(idToken)).execute()
@@ -82,20 +96,6 @@ class ApolloAuthApi @Inject constructor(@Named("auth") private val client: Apoll
 
     private fun ApolloResponse<*>.isUserNotFound(): Boolean =
         errors.orEmpty().any { it.message.removeSuffix(".") == "User not found" }
-
-    private fun ApolloResponse<*>.isSessionRejected(): Boolean {
-        if ((exception as? ApolloHttpException)?.statusCode == 401) return true
-        return errors.orEmpty().any {
-            it.extensions?.get("code") == "UNAUTHENTICATED" ||
-                it.message in
-                    setOf(
-                        "Token has expired",
-                        "Token has been revoked",
-                        "Signature verification failed",
-                        "Not enough segments",
-                    )
-        }
-    }
 
     private fun ApolloResponse<*>.checkErrors() {
         exception?.let { throw it }
