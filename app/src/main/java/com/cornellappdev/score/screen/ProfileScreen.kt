@@ -49,6 +49,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.compose.ui.unit.sp
 import com.cornellappdev.score.auth.AuthState
 import com.cornellappdev.score.auth.AuthStatusOverlay
@@ -71,9 +72,9 @@ import com.cornellappdev.score.util.sampleProfileData
 /** Connects the profile UI to account state and actions. */
 @Composable
 fun ProfileScreen(
-    viewModel: AccountViewModel,
     onShowBookmarks: () -> Unit,
     onSignIn: () -> Unit,
+    viewModel: AccountViewModel = hiltViewModel(),
 ) {
     LaunchedEffect(viewModel) { viewModel.refreshAccount() }
     val profile by viewModel.profile.collectAsStateWithLifecycle()

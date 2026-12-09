@@ -154,19 +154,22 @@ fun ScoreNavHost(
             }
         }
 
+        // Scoped like the tabs, so these share the AccountViewModel used by the highlights tab.
         composable<ScoreScreens.BookmarksScreen> {
-            BookmarksScreen(
-                viewModel = accountViewModel,
-                onSignIn = onSignIn,
-                onBack = { navController.navigateUp() },
-            )
+            CompositionLocalProvider(LocalViewModelStoreOwner provides mainScreenViewModelStoreOwner) {
+                BookmarksScreen(
+                    onSignIn = onSignIn,
+                    onBack = { navController.navigateUp() },
+                )
+            }
         }
         composable<ScoreScreens.ProfileScreen> {
-            ProfileScreen(
-                viewModel = accountViewModel,
-                onShowBookmarks = { navController.navigate(ScoreScreens.BookmarksScreen) },
-                onSignIn = onSignIn,
-            )
+            CompositionLocalProvider(LocalViewModelStoreOwner provides mainScreenViewModelStoreOwner) {
+                ProfileScreen(
+                    onShowBookmarks = { navController.navigate(ScoreScreens.BookmarksScreen) },
+                    onSignIn = onSignIn,
+                )
+            }
         }
     }
 }

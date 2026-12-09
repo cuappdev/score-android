@@ -15,6 +15,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.cornellappdev.score.R
 import com.cornellappdev.score.auth.AuthState
@@ -28,9 +29,9 @@ import com.cornellappdev.score.viewmodel.AccountViewModel
 /** Lists the signed-in user's bookmarked highlights. */
 @Composable
 fun BookmarksScreen(
-    viewModel: AccountViewModel,
     onSignIn: () -> Unit,
     onBack: () -> Unit,
+    viewModel: AccountViewModel = hiltViewModel(),
 ) {
     LaunchedEffect(viewModel) { viewModel.refreshAccount() }
     val profile by viewModel.profile.collectAsStateWithLifecycle()
