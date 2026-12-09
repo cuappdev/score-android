@@ -4,11 +4,13 @@ import javax.inject.Inject
 import javax.inject.Singleton
 import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
 
 @Singleton
 class AuthRepository
@@ -98,6 +100,41 @@ constructor(private val authApi: AuthApi, private val sessionStorage: SessionSto
                     OnboardingStage.COMPLETE -> error("Onboarding is already complete")
                 }
             saveSession(current.copy(onboardingStage = nextStage))
+        }
+
+    /**
+     * Deletes the signed-in account and clears the local session.
+     *
+     * A missing user counts as success: an earlier attempt may have deleted the account before its
+     * response was lost. A rejected session is cleared so the user can sign in again and retry,
+     * then rethrown because the account was not deleted. Once the server has answered, clearing
+     * the session is not cancellable, so a deleted account never keeps its local tokens.
+     */
+    suspend fun deleteAccount() {
+        val token = checkNotNull(getValidAccessToken()) { "Sign in to delete your account" }
+        mutex.withLock {
+            check(session?.accessToken == token) { "Session changed" }
+            try {
+                authApi.deleteAccount(token)
+            } catch (_: UserNotFoundException) {
+                // Already deleted; fall through and clear the local session.
+            } catch (error: InvalidSessionException) {
+                withContext(NonCancellable) { clearSession() }
+                throw error
+            }
+            withContext(NonCancellable) { clearSession() }
+        }
+    }
+
+    /**
+     * Clears the session after the server rejected [rejectedToken]. Does nothing if the session
+     * has changed since, so a late failure can't sign out a refreshed or new session.
+     */
+    suspend fun invalidateSession(rejectedToken: String) =
+        mutex.withLock {
+            if (session?.accessToken == rejectedToken) {
+                withContext(NonCancellable) { clearSession() }
+            }
         }
 
     suspend fun signOut() {

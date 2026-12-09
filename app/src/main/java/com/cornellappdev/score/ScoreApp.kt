@@ -53,10 +53,13 @@ fun ScoreApp(modifier: Modifier = Modifier, authViewModel: AuthViewModel = hiltV
                     )
                 }
             signedIn || onboardingState.welcomeCompleted ->
-                RootNavigation(
-                    welcomeName = signedInUser?.toWelcomeName(),
-                    isLoggedIn = signedIn,
-                )
+                key(signedInUser?.id) {
+                    RootNavigation(
+                        onSignIn = { authViewModel.signIn(activity) },
+                        welcomeName = signedInUser?.toWelcomeName(),
+                        isLoggedIn = signedIn,
+                    )
+                }
             else ->
                 OnboardingScreen(
                     onSignUp = { authViewModel.signIn(activity) },

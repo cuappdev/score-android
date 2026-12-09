@@ -7,6 +7,7 @@ query Highlights($sportsType: String) {
         url
     }
     youtubeVideos {
+        id
         title
         thumbnail
         url

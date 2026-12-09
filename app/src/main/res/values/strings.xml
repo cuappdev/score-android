@@ -73,4 +73,10 @@
     <string name="filter_favorites">Favorites</string>
     <string name="filter_mens">Men\'s</string>
     <string name="filter_womens">Women\'s</string>
+    <string name="account_request_failed">Couldn’t update your account. Check your connection and try again. Sign in if your session has expired.</string>
+    <string name="account_delete_title">Delete account?</string>
+    <string name="account_delete_message">This permanently deletes your account, favorite sports, and bookmarked highlights.</string>
+    <string name="account_bookmark_add">Bookmark highlight</string>
+    <string name="account_bookmark_remove">Remove bookmark</string>
+    <string name="account_sign_in_required">Sign in to save favorite sports and bookmark highlights.</string>
 </resources>
