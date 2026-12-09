@@ -49,7 +49,7 @@ constructor(
 
         return ProfileData(
             name = data.me.name.orEmpty(),
-            favorites = favorites.filter { it.isAvailable },
+            favorites = favorites.filter { it.isSupported },
             bookmarks =
                 data.myBookmarkedHighlights.orEmpty().filterNotNull().mapNotNull {
                     it.accountHighlight.toHighlight()
@@ -67,7 +67,7 @@ constructor(
             preferences.saveFavoriteSports(remote.favorites.toSet())
             return@withLock remote
         }
-        val combined = (preferences.getFavoriteSports() + remote.favorites).filter { it.isAvailable }.toSet()
+        val combined = (preferences.getFavoriteSports() + remote.favorites).filter { it.isSupported }.toSet()
         // Keep the union locally even if the network fails, so the next refresh retries it.
         preferences.saveFavoriteSports(combined)
         writeFavorites(remote.favorites.toSet(), combined)
@@ -82,7 +82,7 @@ constructor(
     // Read the server first so retries and partially completed saves converge to the chosen set.
     suspend fun saveFavorites(favorites: Set<ProfileFavorite>) =
         favoritesMutex.withLock {
-            val available = favorites.filter { it.isAvailable }.toSet()
+            val available = favorites.filter { it.isSupported }.toSet()
             val current = fetchProfile().favorites.toSet()
             writeFavorites(current, available)
             preferences.saveFavoriteSports(available)

@@ -48,11 +48,11 @@ class OnboardingPreferencesRepository internal constructor(
         preferences.getStringSet(KEY_ONBOARDING_FAVORITE_SPORTS, emptySet())
             .orEmpty()
             .mapNotNull { ProfileFavorite.fromStorageKey(it) }
-            .filter { it.isAvailable }
+            .filter { it.isSupported }
             .toSet()
 
     fun saveFavoriteSports(favorites: Set<ProfileFavorite>) {
-        val available = favorites.filter { it.isAvailable }.toSet()
+        val available = favorites.filter { it.isSupported }.toSet()
         preferences.edit {
             putStringSet(KEY_ONBOARDING_FAVORITE_SPORTS, available.map { it.storageKey }.toSet())
         }

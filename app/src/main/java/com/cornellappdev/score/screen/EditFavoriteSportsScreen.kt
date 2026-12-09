@@ -25,7 +25,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
-import com.cornellappdev.score.model.isAvailable
+import com.cornellappdev.score.model.isSupported
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -67,7 +67,7 @@ internal fun selectedFavoritesFirst(favorites: List<ProfileFavorite>): Comparato
     compareBy<ProfileFavorite> { it !in favorites }.then(favoriteSportComparator)
 
 // Only offer supported teams.
-internal val favoriteSportOptions = Sport.entries.filter { it in com.cornellappdev.score.model.availableFavoriteSports }.flatMap { sport ->
+internal val favoriteSportOptions = Sport.entries.filter { it.canBeFavorited }.flatMap { sport ->
     // Shared sports have separate men’s and women’s teams.
     val divisions = if (sport.gender == GenderDivision.ALL) {
         listOf(GenderDivision.MALE, GenderDivision.FEMALE)
@@ -83,7 +83,7 @@ fun EditFavoriteSportsScreen(
     modifier: Modifier = Modifier
 ) {
     var gender by rememberSaveable { mutableStateOf(GenderDivision.ALL) }
-    val options = (favorites + favoriteSportOptions).filter { it.isAvailable }.distinct()
+    val options = (favorites + favoriteSportOptions).filter { it.isSupported }.distinct()
         .filter { gender == GenderDivision.ALL || it.gender == gender }
         .sortedWith(selectedFavoritesFirst(favorites))
 

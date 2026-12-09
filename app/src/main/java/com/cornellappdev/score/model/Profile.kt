@@ -25,12 +25,8 @@ data class ProfileFavorite(val sport: Sport, val gender: GenderDivision) {
     }
 }
 
-val availableFavoriteSports = setOf(
-    Sport.BASKETBALL, Sport.ICE_HOCKEY, Sport.LACROSSE, Sport.SOCCER,
-    Sport.FIELD_HOCKEY, Sport.BASEBALL, Sport.FOOTBALL
-)
-
-val ProfileFavorite.isAvailable: Boolean
-    get() = sport in availableFavoriteSports &&
+/** True if the user can favorite this team: the sport supports favorites and has this division. */
+val ProfileFavorite.isSupported: Boolean
+    get() = sport.canBeFavorited &&
         gender in listOf(GenderDivision.MALE, GenderDivision.FEMALE) &&
         (sport.gender == GenderDivision.ALL || sport.gender == gender)
