@@ -1,9 +1,10 @@
 package com.cornellappdev.score.nav
 
-import GameScoreSummaryScreenDetail
+import GameScoreSummaryScreen
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.viewmodel.compose.LocalViewModelStoreOwner
@@ -17,7 +18,6 @@ import com.cornellappdev.score.auth.AuthStatusOverlay
 import com.cornellappdev.score.viewmodel.AccountViewModel
 import com.cornellappdev.score.screen.BookmarksScreen
 import com.cornellappdev.score.screen.ProfileScreen
-import com.cornellappdev.score.model.ScoreEvent
 import com.cornellappdev.score.nav.root.ScoreScreens
 import com.cornellappdev.score.nav.root.ScoreScreens.Home
 import com.cornellappdev.score.screen.GameDetailsScreen
@@ -27,8 +27,6 @@ import com.cornellappdev.score.screen.highlights.HighlightsScreen
 import com.cornellappdev.score.screen.highlights.HighlightsSearchScreen
 import com.cornellappdev.score.screen.highlights.HighlightsSubScreen
 import com.cornellappdev.score.screen.highlights.HighlightsSubScreenType
-import kotlinx.serialization.builtins.ListSerializer
-import kotlinx.serialization.json.Json
 
 @Composable
 fun ScoreNavHost(
@@ -76,25 +74,28 @@ fun ScoreNavHost(
                 )
             }
         }
-        composable<ScoreScreens.GameDetailsPage> {
+        composable<ScoreScreens.GameDetailsPage> { backStackEntry ->
+            val gameId = backStackEntry.toRoute<ScoreScreens.GameDetailsPage>().gameId
             GameDetailsScreen(
                 onBackArrow = {
                     navController.navigateUp()
                 },
-                navigateToGameScoreSummary = { scoreEvents: List<ScoreEvent> ->
-                    val scoreEventsJson =
-                        Json.encodeToString(ListSerializer(ScoreEvent.serializer()), scoreEvents)
-                    navController.navigate(ScoreScreens.GameScoreSummaryPage(scoreEventsJson))
+                navigateToGameScoreSummary = {
+                    navController.navigate(ScoreScreens.GameScoreSummaryPage(gameId))
                 }
             )
         }
 
         composable<ScoreScreens.GameScoreSummaryPage> { backStackEntry ->
-            val route = backStackEntry.toRoute<ScoreScreens.GameScoreSummaryPage>()
-            val scoreEvents: List<ScoreEvent> = Json.decodeFromString(route.scoreEvents)
-            GameScoreSummaryScreenDetail(scoreEvents = scoreEvents, onBackArrow = {
-                navController.navigateUp()
-            })
+            val gameId = backStackEntry.toRoute<ScoreScreens.GameScoreSummaryPage>().gameId
+            // Reuse the details screen's view model so the summary shares its loaded game and
+            // live updates, instead of fetching and subscribing to the game a second time.
+            val detailsEntry = remember(backStackEntry) {
+                navController.getBackStackEntry(ScoreScreens.GameDetailsPage(gameId))
+            }
+            CompositionLocalProvider(LocalViewModelStoreOwner provides detailsEntry) {
+                GameScoreSummaryScreen(onBackArrow = { navController.navigateUp() })
+            }
         }
 
         composable<ScoreScreens.HighlightsScreen> {

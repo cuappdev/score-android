@@ -60,7 +60,7 @@ import java.time.LocalDate
 fun GameDetailsScreen(
     gameDetailsViewModel: GameDetailsViewModel = hiltViewModel(),
     onBackArrow: () -> Unit = {},
-    navigateToGameScoreSummary: (List<ScoreEvent>) -> Unit
+    navigateToGameScoreSummary: () -> Unit
 ) {
     val uiState = gameDetailsViewModel.collectUiStateValue()
     ScorePullToRefreshBox(
@@ -105,7 +105,7 @@ fun GameDetailsScreen(
 @Composable
 fun GameDetailsContent(
     gameCard: DetailsCardData,
-    navigateToGameScoreSummary: (List<ScoreEvent>) -> Unit
+    navigateToGameScoreSummary: () -> Unit
 ) {
     val scrollState = rememberScrollState()
     Column(
@@ -183,7 +183,7 @@ fun GameDetailsContent(
                     )
                     if (gameCard.boxScore.isNotEmpty()) {
                         Spacer(modifier = Modifier.weight(1f))
-                        IconButton(onClick = { navigateToGameScoreSummary(gameCard.scoreEvent) }) {
+                        IconButton(onClick = navigateToGameScoreSummary) {
                             Icon(
                                 painter = painterResource(id = R.drawable.ic_right_chevron),
                                 contentDescription = "Back button",

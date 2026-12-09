@@ -23,14 +23,30 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import coil3.compose.AsyncImage
 import com.cornellappdev.score.R
 import com.cornellappdev.score.components.NavigationHeader
 import com.cornellappdev.score.components.ScorePreview
+import com.cornellappdev.score.model.ApiResponse
 import com.cornellappdev.score.model.ScoreEvent
 import com.cornellappdev.score.theme.Style.bodyNormal
 import com.cornellappdev.score.theme.Style.spanBodyNormal
 import com.cornellappdev.score.util.scoreEvents2
+import com.cornellappdev.score.viewmodel.GameDetailsViewModel
+
+/** Shows the scoring summary for the game loaded by [viewModel]. */
+@Composable
+fun GameScoreSummaryScreen(
+    onBackArrow: () -> Unit,
+    viewModel: GameDetailsViewModel = hiltViewModel(),
+) {
+    val loadedState = viewModel.collectUiStateValue().loadedState
+    GameScoreSummaryScreenDetail(
+        scoreEvents = (loadedState as? ApiResponse.Success)?.data?.scoreEvent.orEmpty(),
+        onBackArrow = onBackArrow,
+    )
+}
 
 @Composable
 fun GameScoreSummaryScreenDetail(scoreEvents: List<ScoreEvent>, onBackArrow: () -> Unit) {

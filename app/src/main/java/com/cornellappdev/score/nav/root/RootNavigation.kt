@@ -133,7 +133,7 @@ sealed class ScoreScreens {
     data object ScoresScreen : ScoreScreens()
 
     @Serializable
-    data class GameScoreSummaryPage(val scoreEvents: String) : ScoreScreens()
+    data class GameScoreSummaryPage(val gameId: String) : ScoreScreens()
 
     @Serializable
     data object HighlightsScreen : ScoreScreens()
