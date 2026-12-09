@@ -41,10 +41,12 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.cornellappdev.score.R
+import com.cornellappdev.score.theme.AmbientColor
 import com.cornellappdev.score.theme.CrimsonPrimary
 import com.cornellappdev.score.theme.GrayLight
 import com.cornellappdev.score.theme.GrayPrimary
 import com.cornellappdev.score.theme.GrayStroke
+import com.cornellappdev.score.theme.SpotColor
 import com.cornellappdev.score.theme.Style
 
 /** Standalone profile flow with local, recreation-safe avatar selection; no backend or nav host. */
@@ -258,8 +260,10 @@ internal fun EmptyFavoriteSports(onClick: () -> Unit) {
             Modifier
                 .clickable(role = Role.Button, onClick = onClick)
                 .shadow(
-                    4.dp, RoundedCornerShape(20.dp), ambientColor = Color(0x12000000),
-                    spotColor = Color(0x12000000)
+                    4.dp,
+                    RoundedCornerShape(20.dp),
+                    ambientColor = AmbientColor,
+                    spotColor = SpotColor,
                 )
                 .background(Color.White, RoundedCornerShape(20.dp))
                 .border(1.dp, GrayStroke, RoundedCornerShape(20.dp))
