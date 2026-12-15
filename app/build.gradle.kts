@@ -87,7 +87,7 @@ dependencies {
     implementation(libs.androidx.foundation)
     ksp("com.google.dagger:hilt-android-compiler:${libs.versions.hilt.get()}")
     implementation("androidx.hilt:hilt-lifecycle-viewmodel-compose:1.4.0")
-    implementation("com.google.accompanist:accompanist-pager:0.24.0-alpha")
+    implementation("com.google.accompanist:accompanist-pager:0.36.0")
 
     // Other dependencies
     implementation(libs.androidx.core.ktx)
