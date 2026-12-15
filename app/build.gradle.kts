@@ -98,7 +98,7 @@ dependencies {
     implementation(libs.androidx.runtime.android)
     implementation("org.jetbrains.kotlinx:kotlinx-collections-immutable:0.5.2")
     testImplementation(libs.junit)
-    testImplementation("com.squareup.okhttp3:mockwebserver:4.12.0")
+    testImplementation("com.squareup.okhttp3:mockwebserver:5.5.1")
     debugImplementation("androidx.compose.ui:ui-tooling")
     androidTestImplementation(libs.androidx.junit)
     androidTestImplementation(libs.androidx.espresso.core)
