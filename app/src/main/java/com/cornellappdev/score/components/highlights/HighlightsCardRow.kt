@@ -81,15 +81,7 @@ fun HighlightsCardRow(
                         is HighlightData.Video -> VideoHighlightCard(item.data, false)
                         is HighlightData.Article -> ArticleHighlightCard(item.data, false)
                     }
-                    val id = (item as? HighlightData.Video)?.data?.id
-                    if (id != null && onToggleBookmark != null) {
-                        TextButton(onClick = { onToggleBookmark(item) }) {
-                            Text(stringResource(
-                                if (id in bookmarkedIds) R.string.account_bookmark_remove
-                                else R.string.account_bookmark_add
-                            ))
-                        }
-                    }
+
                 }
             }
             item { Spacer(Modifier.width(8.dp)) }

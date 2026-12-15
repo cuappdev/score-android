@@ -79,4 +79,9 @@
     <string name="account_bookmark_add">Bookmark highlight</string>
     <string name="account_bookmark_remove">Remove bookmark</string>
     <string name="account_sign_in_required">Sign in to save favorite sports and bookmark highlights.</string>
+    <string name="profile_unlock_features">Unlock Features</string>
+    <string name="profile_unlock_message">To access these additional features,\nplease</string>
+    <string name="profile_log_in_inline">log in.</string>
+    <string name="profile_log_in">Log In</string>
+    <string name="about_score_credit">Designed and developed by:</string>
 </resources>

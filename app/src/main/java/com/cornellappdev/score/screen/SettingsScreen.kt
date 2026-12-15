@@ -52,7 +52,6 @@ fun SettingsScreen(
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
     onSubmitIssue: ((IssueReport) -> Unit)? = null,
-    onFavoriteSports: () -> Unit = {},
     onLogout: (() -> Unit)? = null,
     onDeleteAccount: (() -> Unit)? = null
 ) {
@@ -75,8 +74,14 @@ fun SettingsScreen(
         )
     }
     var reportingIssue by rememberSaveable { mutableStateOf(false) }
+    var showingAbout by rememberSaveable { mutableStateOf(false) }
     BackHandler(enabled = reportingIssue) { reportingIssue = false }
+    BackHandler(enabled = showingAbout) { showingAbout = false }
     Box(modifier) {
+        if (showingAbout) {
+            AboutScoreScreen(onBack = { showingAbout = false })
+            return@Box
+        }
         if (reportingIssue) {
             ReportIssueScreen(
                 onBack = { reportingIssue = false },
@@ -90,24 +95,12 @@ fun SettingsScreen(
                 Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(24.dp, 32.dp),
                 verticalArrangement = Arrangement.spacedBy(28.dp)
             ) {
-                SettingsSection(stringResource(R.string.settings_preferences)) {
-                    SettingsRow(
-                        stringResource(R.string.profile_favorite_sports),
-                        R.drawable.settings_star,
-                        onClick = onFavoriteSports
-                    )
-                    HorizontalDivider(color = GrayStroke)
-                    SettingsRow(
-                        stringResource(R.string.profile_notifications),
-                        R.drawable.settings_notifications,
-                        iconSize = 28.dp
-                    )
-                }
                 SettingsSection(stringResource(R.string.settings_help)) {
                     SettingsRow(
                         stringResource(R.string.settings_about),
                         R.drawable.settings_info,
-                        iconSize = 33.dp
+                        iconSize = 33.dp,
+                        onClick = { showingAbout = true }
                     )
                     HorizontalDivider(color = GrayStroke)
                     SettingsRow(
@@ -185,4 +178,10 @@ private fun SettingsRow(
 @Composable
 private fun SettingsScreenPreview() {
     SettingsScreen(onBack = {})
+}
+
+@Preview(showBackground = true, widthDp = 393, heightDp = 805)
+@Composable
+private fun SignedInSettingsScreenPreview() {
+    SettingsScreen(onBack = {}, onLogout = {}, onDeleteAccount = {})
 }

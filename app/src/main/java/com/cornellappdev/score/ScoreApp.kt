@@ -13,6 +13,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.navigation.compose.rememberNavController
 import com.cornellappdev.score.auth.AuthState
 import com.cornellappdev.score.auth.AuthStatusOverlay
 import com.cornellappdev.score.auth.AuthViewModel
@@ -28,6 +29,7 @@ fun ScoreApp(modifier: Modifier = Modifier, authViewModel: AuthViewModel = hiltV
     val authState by authViewModel.authState.collectAsStateWithLifecycle()
     val signInState by authViewModel.signInState.collectAsStateWithLifecycle()
     val onboardingState by authViewModel.onboardingState.collectAsStateWithLifecycle()
+    val mainNavController = rememberNavController()
     val activity = checkNotNull(LocalActivity.current)
     val signedInState = authState as? AuthState.SignedIn
     val signedInUser = signedInState?.user
@@ -53,13 +55,12 @@ fun ScoreApp(modifier: Modifier = Modifier, authViewModel: AuthViewModel = hiltV
                     )
                 }
             signedIn || onboardingState.welcomeCompleted ->
-                key(signedInUser?.id) {
-                    RootNavigation(
-                        onSignIn = { authViewModel.signIn(activity) },
-                        welcomeName = signedInUser?.toWelcomeName(),
-                        isLoggedIn = signedIn,
-                    )
-                }
+                RootNavigation(
+                    navController = mainNavController,
+                    onSignIn = { authViewModel.signIn(activity) },
+                    welcomeName = signedInUser?.toWelcomeName(),
+                    isLoggedIn = signedIn,
+                )
             else ->
                 OnboardingScreen(
                     onSignUp = { authViewModel.signIn(activity) },

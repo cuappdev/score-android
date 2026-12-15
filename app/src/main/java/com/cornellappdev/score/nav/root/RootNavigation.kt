@@ -25,10 +25,17 @@ import androidx.compose.ui.graphics.shadow.Shadow
 import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import androidx.navigation.NavHostController
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.cornellappdev.score.viewmodel.AccountViewModel
+import com.cornellappdev.score.auth.AuthStatusOverlay
+import com.cornellappdev.score.model.HighlightData
 import androidx.navigation.NavDestination.Companion.hasRoute
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import com.cornellappdev.score.R
+import com.cornellappdev.score.components.highlights.HighlightAccountActions
+import com.cornellappdev.score.components.highlights.LocalHighlightAccountActions
 import com.cornellappdev.score.nav.ScoreNavHost
 import com.cornellappdev.score.nav.ScoreNavigationBar
 import com.cornellappdev.score.screen.highlights.HighlightsSubScreenType
@@ -42,9 +49,12 @@ fun RootNavigation(
     modifier: Modifier = Modifier,
     welcomeName: String? = null,
     isLoggedIn: Boolean = false,
+    navController: NavHostController = rememberNavController(),
+    accountViewModel: AccountViewModel = hiltViewModel(),
     rootNavigationViewModel: RootNavigationViewModel = hiltViewModel(),
 ) {
-    val navController = rememberNavController()
+    val profile by accountViewModel.profile.collectAsStateWithLifecycle()
+    val accountStatus by accountViewModel.status.collectAsStateWithLifecycle()
     val uiState = rootNavigationViewModel.collectUiStateValue()
     val navBackStackEntry = navController.currentBackStackEntryAsState().value
     var welcomeBannerDismissed by rememberSaveable(isLoggedIn) { mutableStateOf(false) }
@@ -100,7 +110,9 @@ fun RootNavigation(
                     navController.navigate(screen) {
                         popUpTo(ScoreScreens.Home) { saveState = true }
                         launchSingleTop = true
-                        restoreState = true
+                        // Home remains on the stack. Restoring its saved stack can reopen
+                        // Profile after arriving there from the favorites banner.
+                        restoreState = screen != ScoreScreens.Home
                     }
                 }, navBackStackEntry)
             }
@@ -108,7 +120,16 @@ fun RootNavigation(
         containerColor = White
     ) { innerPadding ->
         Box(modifier = Modifier.padding(innerPadding)) {
-            CompositionLocalProvider(LocalInfiniteLoading provides animatedValue) {
+            CompositionLocalProvider(
+                LocalInfiniteLoading provides animatedValue,
+                LocalHighlightAccountActions provides HighlightAccountActions(
+                    signedIn = isLoggedIn,
+                    onSignIn = onSignIn,
+                    bookmarkedIds = profile.bookmarkedHighlightIds,
+                    onToggleBookmark = { accountViewModel.toggleBookmark(HighlightData.Video(it)) },
+                    busy = accountStatus.busy
+                )
+            ) {
                 ScoreNavHost(
                     navController = navController,
                     onSignIn = onSignIn,
@@ -118,6 +139,7 @@ fun RootNavigation(
             }
         }
     }
+    AuthStatusOverlay(accountStatus, accountViewModel::dismissError)
 }
 
 
