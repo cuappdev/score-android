@@ -1,8 +1,8 @@
 [versions]
 agp = "9.5.3"
 composeLintChecks = "1.6.1"
-kotlin = "2.4.21"
-ksp = "2.3.14"
+kotlin = "2.5.0"
+ksp = "2.3.15"
 hilt = "2.61"
 coreKtx = "1.19.1"
 junit = "4.13.2"
