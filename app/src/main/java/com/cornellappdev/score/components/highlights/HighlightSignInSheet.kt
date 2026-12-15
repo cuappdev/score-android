@@ -41,7 +41,7 @@ import com.cornellappdev.score.theme.White
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun HighlightSignInSheet(onDismiss: () -> Unit) {
+fun HighlightSignInSheet(onDismiss: () -> Unit, onSignIn: () -> Unit) {
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
@@ -50,14 +50,18 @@ fun HighlightSignInSheet(onDismiss: () -> Unit) {
         scrimColor = Color.Transparent,
         dragHandle = null
     ) {
-        HighlightSignInSheetContent(onDismiss = onDismiss)
+        HighlightSignInSheetContent(
+            onDismiss = onDismiss,
+            onSignIn = onSignIn,
+            onCreateAccount = onSignIn
+        )
     }
 }
 
 @Composable
 internal fun HighlightSignInSheetContent(
     onDismiss: () -> Unit,
-    // Account navigation will be connected once the settings/sign-in work is merged.
+    // Both account actions use Google authentication in the app; previews can omit them.
     onSignIn: () -> Unit = {},
     onCreateAccount: () -> Unit = {}
 ) {

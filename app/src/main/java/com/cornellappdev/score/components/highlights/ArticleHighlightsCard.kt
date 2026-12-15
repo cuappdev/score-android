@@ -40,7 +40,7 @@ fun ArticleHighlightCard(
     modifier: Modifier = Modifier,
     linkTextStyle: TextStyle = TextStyle.Default,
     imageOverlayAlpha: Float = 0.4f,
-    hasAccount: Boolean = false
+    hasAccount: Boolean = LocalHighlightAccountActions.current.signedIn
 ) {
     val uriHandler = LocalUriHandler.current
 

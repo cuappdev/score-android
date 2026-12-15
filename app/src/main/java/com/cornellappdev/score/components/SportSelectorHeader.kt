@@ -48,6 +48,8 @@ fun SportSelectorHeader(
     modifier: Modifier = Modifier,
     showFavoritesInfoBanner: Boolean = false
 ) {
+    val showSports = sports.isNotEmpty() &&
+            (selectedFilter != GameFilter.FAVORITES || sports.any { it is SportSelection.SportSelect })
     Column(
         modifier = modifier
             .fillMaxWidth()
@@ -58,11 +60,13 @@ fun SportSelectorHeader(
             selectedFilter = selectedFilter,
             onFilterSelected = onFilterSelected
         )
-        Spacer(Modifier.height(16.dp))
+        if (showFavoritesInfoBanner || showSports) {
+            Spacer(Modifier.height(16.dp))
+        }
         if (showFavoritesInfoBanner) {
             HomeScreenFavoritesInfoBanner(toProfile)
         }
-        if (!showFavoritesInfoBanner && sports.isNotEmpty()) {
+        if (!showFavoritesInfoBanner && showSports) {
             LazyRow(
                 Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(20.dp)

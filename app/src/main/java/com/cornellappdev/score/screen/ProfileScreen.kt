@@ -50,11 +50,15 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.withStyle
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.sp
 import com.cornellappdev.score.auth.AuthState
-import com.cornellappdev.score.auth.AuthStatusOverlay
 import com.cornellappdev.score.viewmodel.AccountViewModel
 import com.cornellappdev.score.R
+import com.cornellappdev.score.components.ButtonPrimary
 import com.cornellappdev.score.components.highlights.ArticleHighlightCard
 import com.cornellappdev.score.components.highlights.VideoHighlightCard
 import com.cornellappdev.score.model.ProfileData
@@ -63,6 +67,8 @@ import com.cornellappdev.score.model.GenderDivision
 import com.cornellappdev.score.model.HighlightData
 import com.cornellappdev.score.theme.AmbientColor
 import com.cornellappdev.score.theme.CrimsonPrimary
+import com.cornellappdev.score.theme.GrayLight
+import com.cornellappdev.score.theme.GrayMedium
 import com.cornellappdev.score.theme.GrayPrimary
 import com.cornellappdev.score.theme.GrayStroke
 import com.cornellappdev.score.theme.SpotColor
@@ -79,29 +85,22 @@ fun ProfileScreen(
     LaunchedEffect(viewModel) { viewModel.refreshAccount() }
     val profile by viewModel.profile.collectAsStateWithLifecycle()
     val auth by viewModel.authState.collectAsStateWithLifecycle()
-    val status by viewModel.status.collectAsStateWithLifecycle()
     val signedIn = auth is AuthState.SignedIn
     key((auth as? AuthState.SignedIn)?.user?.id) {
-        Column {
-            if (!signedIn) {
-                TextButton(onClick = onSignIn) {
-                    Text(stringResource(R.string.account_sign_in_required))
-                }
-            }
-            ProfileScreenLayout(
-                data = profile,
-                initialPicture = viewModel.profilePicture(),
-                onPictureSelected = viewModel::saveProfilePicture,
-                onFavoritesChanged = viewModel::saveFavorites,
-                onShowAllBookmarks = onShowBookmarks,
-                showBottomBar = false,
-                onLogout = if (signedIn) ({ viewModel.signOut() }) else null,
-                onDeleteAccount = if (signedIn) ({ viewModel.deleteAccount() }) else null,
-                onToggleBookmark = if (signedIn) viewModel::toggleBookmark else null,
-            )
-        }
+        ProfileScreenLayout(
+            data = profile,
+            isSignedIn = signedIn,
+            onSignIn = onSignIn,
+            initialPicture = viewModel.profilePicture(),
+            onPictureSelected = viewModel::saveProfilePicture,
+            onFavoritesChanged = viewModel::saveFavorites,
+            onShowAllBookmarks = onShowBookmarks,
+            showBottomBar = false,
+            onLogout = if (signedIn) ({ viewModel.signOut() }) else null,
+            onDeleteAccount = if (signedIn) ({ viewModel.deleteAccount() }) else null,
+            onToggleBookmark = if (signedIn) viewModel::toggleBookmark else null,
+        )
     }
-    AuthStatusOverlay(status, viewModel::dismissError)
 }
 
 /** Profile layout and local navigation, also used by previews. */
@@ -109,6 +108,8 @@ fun ProfileScreen(
 private fun ProfileScreenLayout(
     modifier: Modifier = Modifier,
     data: ProfileData = sampleProfileData,
+    isSignedIn: Boolean = true,
+    onSignIn: () -> Unit = {},
     onEditSports: () -> Unit = {},
     onShowAllBookmarks: () -> Unit = {},
     initialPicture: ProfilePicture = ProfilePicture.BLANK,
@@ -136,7 +137,6 @@ private fun ProfileScreenLayout(
             if (showingSettings) {
                 SettingsScreen(
                     onBack = { showingSettings = false },
-                    onFavoriteSports = { showingSettings = false; editingSports = true },
                     onLogout = onLogout,
                     onDeleteAccount = onDeleteAccount
                 )
@@ -161,6 +161,8 @@ private fun ProfileScreenLayout(
             } else {
                 ProfileContent(
                     data = data,
+                    isSignedIn = isSignedIn,
+                    onSignIn = onSignIn,
                     selectedPicture = selectedPicture,
                     onEditProfilePicture = { editingPicture = true },
                     onEditSports = {
@@ -187,25 +189,43 @@ fun ProfileContent(
     onShowAllBookmarks: () -> Unit,
     modifier: Modifier = Modifier,
     onSettings: () -> Unit = {},
-    onToggleBookmark: ((HighlightData) -> Unit)? = null
+    onToggleBookmark: ((HighlightData) -> Unit)? = null,
+    isSignedIn: Boolean = true,
+    onSignIn: () -> Unit = {}
 ) {
     Column(
         modifier.fillMaxSize().verticalScroll(rememberScrollState())
             .padding(top = 24.dp, bottom = 32.dp)
     ) {
         Column(Modifier.padding(horizontal = 24.dp)) {
-            ProfileIdentityHeader(
-                selectedPicture,
-                onEditProfilePicture,
-                compact = true,
-                displayName = data.name,
-                onSettings = onSettings
-            )
-            ProfileSectionDivider()
+            if (isSignedIn) {
+                ProfileIdentityHeader(
+                    selectedPicture,
+                    onEditProfilePicture,
+                    compact = true,
+                    displayName = data.name,
+                    onSettings = onSettings
+                )
+                ProfileSectionDivider()
+            } else {
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        stringResource(R.string.profile_title), style = Style.heading1,
+                        color = Color.Black, modifier = Modifier.weight(1f)
+                    )
+                    Icon(
+                        painterResource(R.drawable.profile_settings),
+                        stringResource(R.string.profile_settings),
+                        Modifier.size(32.dp).clickable(role = Role.Button, onClick = onSettings),
+                        tint = GrayMedium
+                    )
+                }
+            }
             ProfileActionHeading(
                 R.string.profile_favorite_sports,
                 R.string.profile_edit,
-                onEditSports
+                onEditSports,
+                enabled = isSignedIn || data.favorites.isNotEmpty()
             )
         }
         Spacer(Modifier.height(16.dp))
@@ -227,11 +247,14 @@ fun ProfileContent(
             ProfileActionHeading(
                 R.string.profile_bookmarked_highlights,
                 R.string.profile_show_all,
-                onShowAllBookmarks
+                onShowAllBookmarks,
+                enabled = isSignedIn
             )
         }
         Spacer(Modifier.height(16.dp))
-        if (data.bookmarks.isEmpty()) {
+        if (!isSignedIn) {
+            ProfileLoginPrompt(onSignIn, Modifier.padding(horizontal = 24.dp))
+        } else if (data.bookmarks.isEmpty()) {
             EmptyBookmarks(Modifier.padding(horizontal = 24.dp))
         } else {
             LazyRow(
@@ -257,8 +280,10 @@ fun ProfileContent(
 private fun ProfileActionHeading(
     @StringRes title: Int,
     @StringRes action: Int,
-    onClick: () -> Unit
+    onClick: () -> Unit,
+    enabled: Boolean = true
 ) {
+    val actionColor = if (enabled) CrimsonPrimary else GrayLight
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         Text(
             stringResource(title),
@@ -267,15 +292,15 @@ private fun ProfileActionHeading(
             modifier = Modifier.weight(1f)
         )
         Row(
-            Modifier.heightIn(min = 27.dp).clickable(role = Role.Button, onClick = onClick),
+            Modifier.heightIn(min = 27.dp).clickable(enabled = enabled, role = Role.Button, onClick = onClick),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Text(stringResource(action), style = Style.bodyMedium, color = CrimsonPrimary)
+            Text(stringResource(action), style = Style.bodyMedium, color = actionColor)
             Icon(
                 painterResource(R.drawable.ic_right_chevron),
                 null,
                 Modifier.size(20.dp),
-                tint = CrimsonPrimary
+                tint = actionColor
             )
         }
     }
@@ -376,4 +401,45 @@ internal fun ProfileBookmarkCard(bookmark: HighlightData) {
 @Composable
 private fun ProfileScreenPreview() {
     ProfileScreenLayout()
+}
+
+
+@Composable
+private fun ProfileLoginPrompt(onSignIn: () -> Unit, modifier: Modifier = Modifier) {
+    Column(
+        modifier.fillMaxWidth()
+            .border(1.dp, GrayStroke, RoundedCornerShape(32.dp))
+            .padding(horizontal = 20.dp, vertical = 28.dp),
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        Text(
+            stringResource(R.string.profile_unlock_features),
+            style = Style.bodyBold, color = GrayMedium
+        )
+        Spacer(Modifier.height(16.dp))
+        Text(
+            buildAnnotatedString {
+                append(stringResource(R.string.profile_unlock_message))
+                append(" ")
+                withStyle(SpanStyle(color = CrimsonPrimary)) {
+                    append(stringResource(R.string.profile_log_in_inline))
+                }
+            },
+            style = Style.bodyNormal, color = GrayMedium, textAlign = TextAlign.Center
+        )
+        Spacer(Modifier.height(20.dp))
+        ButtonPrimary(
+            text = stringResource(R.string.profile_log_in), icon = null,
+            modifier = Modifier.fillMaxWidth().height(40.dp), onClick = onSignIn
+        )
+    }
+}
+
+@Preview(showBackground = true, widthDp = 393, heightDp = 758)
+@Composable
+private fun SignedOutProfileScreenPreview() {
+    ProfileScreenLayout(
+        data = ProfileData("Guest", emptyList(), emptyList()),
+        isSignedIn = false
+    )
 }

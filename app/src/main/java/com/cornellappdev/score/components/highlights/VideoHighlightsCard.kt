@@ -47,7 +47,8 @@ private fun VideoHighlightCardHeader(
     imageUrl: String,
     overlay: @Composable () -> Unit,
     highlightKey: String,
-    hasAccount: Boolean
+    hasAccount: Boolean,
+    videoHighlight: VideoHighlightData
 ) {
     Box(
         modifier = Modifier
@@ -70,6 +71,7 @@ private fun VideoHighlightCardHeader(
         HighlightFavoriteButton(
             highlightKey = highlightKey,
             hasAccount = hasAccount,
+            videoHighlight = videoHighlight,
             modifier = Modifier.align(Alignment.TopEnd).padding(8.dp)
         )
     }
@@ -159,7 +161,7 @@ fun VideoHighlightCard(
     isWideFormat: Boolean,
     modifier: Modifier = Modifier,
     linkTextStyle: TextStyle = TextStyle.Default,
-    hasAccount: Boolean = false,
+    hasAccount: Boolean = LocalHighlightAccountActions.current.signedIn,
     headerOverlay: @Composable () -> Unit = {}
 ) {
     val uriHandler = LocalUriHandler.current
@@ -174,7 +176,8 @@ fun VideoHighlightCard(
             imageUrl = videoHighlight.thumbnailImageUrl,
             overlay = headerOverlay,
             highlightKey = videoHighlight.videoUrl,
-            hasAccount = hasAccount
+            hasAccount = hasAccount,
+            videoHighlight = videoHighlight
         )
         VideoHighlightCardBody(videoHighlight, isWideFormat, linkTextStyle)
     }

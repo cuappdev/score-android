@@ -19,7 +19,6 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.cornellappdev.score.R
 import com.cornellappdev.score.auth.AuthState
-import com.cornellappdev.score.auth.AuthStatusOverlay
 import com.cornellappdev.score.components.NavigationHeader
 import com.cornellappdev.score.model.HighlightData
 import com.cornellappdev.score.util.sampleArticleHighlightData
@@ -36,7 +35,6 @@ fun BookmarksScreen(
     LaunchedEffect(viewModel) { viewModel.refreshAccount() }
     val profile by viewModel.profile.collectAsStateWithLifecycle()
     val auth by viewModel.authState.collectAsStateWithLifecycle()
-    val status by viewModel.status.collectAsStateWithLifecycle()
 
     BookmarksScreenLayout(
         bookmarks = profile.bookmarks,
@@ -46,7 +44,6 @@ fun BookmarksScreen(
         },
         onBack = onBack,
     )
-    AuthStatusOverlay(status, viewModel::dismissError)
 }
 
 /** Bookmarks layout without a view model, also used by previews. */

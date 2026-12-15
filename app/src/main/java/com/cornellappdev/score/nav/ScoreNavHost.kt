@@ -14,7 +14,6 @@ import androidx.navigation.compose.composable
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.toRoute
 import com.cornellappdev.score.auth.AuthState
-import com.cornellappdev.score.auth.AuthStatusOverlay
 import com.cornellappdev.score.viewmodel.AccountViewModel
 import com.cornellappdev.score.screen.BookmarksScreen
 import com.cornellappdev.score.screen.ProfileScreen
@@ -101,7 +100,6 @@ fun ScoreNavHost(
         composable<ScoreScreens.HighlightsScreen> {
             val profile by accountViewModel.profile.collectAsStateWithLifecycle()
             val auth by accountViewModel.authState.collectAsStateWithLifecycle()
-            val accountStatus by accountViewModel.status.collectAsStateWithLifecycle()
             CompositionLocalProvider(LocalViewModelStoreOwner provides mainScreenViewModelStoreOwner) {
                 HighlightsScreen(
                     toSearchScreen = {
@@ -120,7 +118,6 @@ fun ScoreNavHost(
                         navController.navigate(ScoreScreens.HighlightsSubScreen(subScreenType))
                     })
             }
-            AuthStatusOverlay(accountStatus, accountViewModel::dismissError)
         }
 
         composable<ScoreScreens.HighlightsSubScreen> { backStackEntry ->
