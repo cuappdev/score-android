@@ -107,7 +107,7 @@ dependencies {
     }
     implementation(libs.apollo.runtime)
     implementation("io.coil-kt.coil3:coil-compose:3.6.3")
-    implementation("io.coil-kt.coil3:coil-network-okhttp:3.6.3")
+    implementation("io.coil-kt.coil3:coil-network-okhttp:3.7.0")
     lintChecks(libs.compose.lint.checks)
     implementation(platform("com.google.firebase:firebase-bom:35.3.0"))
     implementation("com.google.firebase:firebase-analytics")
